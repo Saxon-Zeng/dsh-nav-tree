@@ -1,0 +1,5 @@
+# dsh-nav-tree: one Host row; the browser half is discovered through the
+# package's dsh.client manifest and ./client export.
+- insert:
+    - id: nav-tree
+      name: '@saxonzeng/dsh-nav-tree'

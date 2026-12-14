@@ -1,0 +1,13 @@
+# 临时产物
+/tmp/
+
+# 开发资料（不随仓库发布）
+/docs/
+/prototype/
+/tools/
+/plugin/PROGRESS.md
+
+# 历史备份与本地依赖
+plugin/.backup/
+*.bak
+node_modules/
