@@ -799,7 +799,11 @@ window.__ModuleLoader__.load({
       }
       for (const node of nodes.values()) {
         node.flat = orderSessions(node.flat, pinned, query)
-        node.sessions = orderSessions(node.sessions.filter(session => !pinned.has(session.id)), pinned, query)
+        // 第九轮（用户 2026-12-15 拍板）：置顶会话**也要在树里保留一行** —— 原口径
+        // 「置顶只出现在置顶区」被当作 bug 修掉，与「正在运行 / 近期会话」两块的
+        // D17/D28「原位置照样保留」拉齐。`orderSessions` 仍把置顶那条提到本节点最前
+        // （原生「pinned rows lead their section」），故节点内的先后序不变。
+        node.sessions = orderSessions(node.sessions, pinned, query)
       }
 
       // 3.6) 第七轮「正在运行」映射区（DESIGN §7.13 / D15–D24）：**纯映射、零落盘** ——
@@ -886,7 +890,9 @@ window.__ModuleLoader__.load({
         chainCursor = node.parentId
       }
 
-      return { inbox, workspaces, nodes: ordered, groups: groupNodes, pinnedSessions, pinnedWs, runningSessions, runningChips, runningWaiting, recentSessions, recentChips, currentChain }
+      // `sessionNode`（第九轮 §7.15）：会话 → 它在树里的落点节点 id。顶部三块的副本行
+      // 点一下要能回到原位置，故把它一并交出去（纯内存、形状不变；置顶会话也在表里）。
+      return { inbox, workspaces, nodes: ordered, groups: groupNodes, pinnedSessions, pinnedWs, runningSessions, runningChips, runningWaiting, recentSessions, recentChips, currentChain, sessionNode }
     }
 
     /** `{n}` interpolation for the two mirrored native labels. */
@@ -1119,6 +1125,12 @@ window.__ModuleLoader__.load({
         // 第五轮：排序完全按时间 ⇒ 行级「插到本行前/后」没有意义，已删除。行内不再拦事件，
         // 于是**拖到节点块里的任意一行都会冒泡到外层**，落成「归入该节点」（dropProps 那条）。
       }
+      /**
+       * 第九轮（§7.15）：顶部三块（正在运行 / 近期会话 / 置顶）里的行是**跨工作区副本**，
+       * 点它要顺手把树里的「焦点」带回该会话在所属节点里的原位置。滚动 ref **只**挂在
+       * 节点内的那一行（`options.zone === undefined`），否则会滚到顶部副本自己身上。
+       */
+      const locating = options.zone === undefined && ui.locateId !== undefined && ui.locateId === session.id
       const rowProps = { sessionId: session.id, displayTitle: title }
       const seat = (key) => (ui.renderSlot === undefined ? null : ui.renderSlot(key, rowProps))
       return h('div', {
@@ -1126,14 +1138,21 @@ window.__ModuleLoader__.load({
         role: 'button',
         tabIndex: 0,
         ...drag,
+        'data-dnt-session': session.id,
+        ...(locating ? { ref: (element) => { if (ui.captureLocated !== undefined) ui.captureLocated(session.id, element) } } : {}),
         className: 'dnt-row'
           + (session.id === ui.currentId ? ' is-current' : '')
           + (session.id === ui.dragging ? ' is-dragging' : ''),
         title,
-        onClick: () => { ui.open(session.id) },
+        onClick: () => {
+          // 副本行：先定位（展开祖先链 ＋ 抬水位 ＋ 滚动），再走既有 open 链路（同一条，不新增生命周期动作）。
+          if (options.zone !== undefined && ui.locate !== undefined) ui.locate(session.id)
+          ui.open(session.id)
+        },
         onKeyDown: (event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
+            if (options.zone !== undefined && ui.locate !== undefined) ui.locate(session.id)
             ui.open(session.id)
           }
         },
@@ -1682,6 +1701,7 @@ window.__ModuleLoader__.load({
           for (const session of visible.rows) {
             rows.push(SessionRow(session, 0, ui, {
               noDrag: true,
+              zone: 'running',
               pathChip: true,
               chip: model.runningChips === undefined ? undefined : model.runningChips.get(session.id),
               waiting: model.runningWaiting !== undefined && model.runningWaiting.has(session.id),
@@ -1707,6 +1727,7 @@ window.__ModuleLoader__.load({
           for (const session of recentRows) {
             rows.push(SessionRow(session, 0, ui, {
               noDrag: true,
+              zone: 'recent',
               pathChip: true,
               chip: model.recentChips === undefined ? undefined : model.recentChips.get(session.id),
             }))
@@ -1721,7 +1742,7 @@ window.__ModuleLoader__.load({
         rows.push(sectionHead('sec-pinned', TEXT.sectionPinned, pinnedRows.length, pinnedCollapsed, () => { ui.toggle(SEC_PINNED) }))
         if (!pinnedCollapsed) {
           for (const session of pinnedRows) {
-            rows.push(SessionRow(session, 0, ui, { noDrag: true, chip: model.pinnedWs === undefined ? undefined : model.pinnedWs.get(session.id) }))
+            rows.push(SessionRow(session, 0, ui, { noDrag: true, zone: 'pinned', chip: model.pinnedWs === undefined ? undefined : model.pinnedWs.get(session.id) }))
           }
         }
       }
@@ -1950,14 +1971,28 @@ window.__ModuleLoader__.load({
        */
       const userToggled = React.useRef(new Set())
       const collapsedRef = React.useRef({})
+      /**
+       * 第九轮「点顶部区块 → 定位原位置」（§7.15）：**一次性内存态**请求 `{ sessionId, nodeId, nonce }`。
+       * nonce 让「同一行再点一次」也能重新滚动；不落盘、不进记录形状、不加定时器。
+       */
+      const [locate, setLocate] = React.useState(null)
+      const locatedEl = React.useRef(null)
+      const nodeById = React.useMemo(() => new Map(model.nodes.map(node => [node.id, node])), [model])
+      /**
+       * 被点中那条会话的祖先链：强制展开到**用户自己再点一次折叠**为止
+       * （`toggle()` 会把它从这份名单里摘掉）。与 `userToggled` 正好相反的一本账。
+       */
+      const forcedOpen = React.useRef(new Set())
       const effectiveCollapsed = React.useMemo(() => {
         const out = { ...collapsed }
         for (const id of model.currentChain) if (!userToggled.current.has(id)) delete out[id]
+        for (const id of forcedOpen.current) delete out[id]
         return out
-      }, [collapsed, model])
+      }, [collapsed, model, locate])
       collapsedRef.current = effectiveCollapsed
       const toggle = React.useCallback((nodeId) => {
         userToggled.current.add(nodeId)
+        forcedOpen.current.delete(nodeId)
         const next = collapsedRef.current[nodeId] !== true
         setCollapsed(previous => ({ ...previous, [nodeId]: next }))
         // 第六轮「重新展开回到 5 条」：折叠即清掉该节点的展开水位，再展开从基线重来。
@@ -1976,6 +2011,57 @@ window.__ModuleLoader__.load({
           [nodeId]: hiddenCount <= WATERMARK_STEP ? Infinity : watermark + WATERMARK_STEP,
         }))
       }, [])
+      /**
+       * 第九轮（§7.15）：「焦点带回原位置」的一条完整动作 ——
+       * ① 展开祖先链（`effectiveCollapsed` 吃 `locateChain`）；
+       * ② 把该节点水位抬到**至少能看见它**（内存态：折叠即复位、重开面板回 5 条，同 §7.12）；
+       * ③ 渲染后滚动到那一行（ref 只挂在节点内原行，见 `SessionRow`）。
+       * ③ 的 DOM 动作放在 effect 里，测试环境的渲染树没有真实 DOM 时自动跳过。
+       */
+      const locateSession = React.useCallback((sessionId) => {
+        const nodeId = model.sessionNode === undefined ? undefined : model.sessionNode.get(sessionId)
+        if (nodeId === undefined) {
+          setLocate(null)
+          return
+        }
+        // ① 祖先链进「强制展开」名单（`effectiveCollapsed` 每次重渲都会让位）。
+        let cursor = nodeId
+        while (cursor !== undefined && cursor !== null && forcedOpen.current.size <= MAX_DEPTH) {
+          if (forcedOpen.current.has(cursor)) break
+          forcedOpen.current.add(cursor)
+          const parent = nodeById.get(cursor)
+          cursor = parent === undefined ? undefined : parent.parentId
+        }
+        const node = model.nodes.find(candidate => candidate.id === nodeId)
+        if (node !== undefined && Array.isArray(node.sessions)) {
+          const index = node.sessions.findIndex(row => row.id === sessionId)
+          if (index >= 0) {
+            // 水位按「非空会话」计数（blank 行永远显示，不占水位）。
+            const needed = node.sessions.slice(0, index + 1).filter(row => row.blank !== true).length
+            setMarks(previous => {
+              const current = previous[nodeId]
+              const raised = current === undefined || current < needed ? needed : current
+              return current === raised ? previous : { ...previous, [nodeId]: raised }
+            })
+          }
+        }
+        locatedEl.current = null
+        setLocate({ sessionId, nodeId, nonce: Date.now() })
+      }, [model, nodeById])
+      const captureLocated = React.useCallback((sessionId, element) => {
+        if (locate !== null && locate.sessionId === sessionId) locatedEl.current = element
+      }, [locate])
+      React.useEffect(() => {
+        if (locate === null) return undefined
+        const element = locatedEl.current
+        if (element === null || element === undefined || typeof element.scrollIntoView !== 'function') return undefined
+        try {
+          element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        } catch (error) {
+          element.scrollIntoView()
+        }
+        return undefined
+      }, [locate])
       const watermarkOf = React.useCallback(
         (node, rows) => nodeWatermark(node, rows, marks, currentId, list, sessionStatuses),
         [marks, currentId, list, sessionStatuses],
@@ -2439,6 +2525,8 @@ window.__ModuleLoader__.load({
         collapsed: query.length > 0 ? {} : effectiveCollapsed,
         editing, dragging, draggingNode, dropTarget, query, pinned, now,
         currentId, open, startSession, renderSlot,
+        // 第九轮（§7.15）：顶部三块的副本行点一下就带焦点回原位置（展开 ＋ 抬水位 ＋ 滚动）。
+        locate: locateSession, locateId: locate === null ? undefined : locate.sessionId, captureLocated,
         toggle, reveal, watermarkOf, addGroup, beginRename, cancelRename, setDraft, commitRename,
         removeGroup, place, beginDrag, beginNodeDrag, moveNode, endDrag, setDropTarget,
         restoreAuto,
