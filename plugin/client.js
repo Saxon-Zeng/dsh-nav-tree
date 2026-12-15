@@ -1857,37 +1857,75 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 第十轮（§7.16）：取 Host 的原生桌面面（`ctx.get('remote').desktopFiles`）。
-     * 用 `ctx.get` 而不是直接读 `ctx.remote`：Cordis 里读一个未注册的服务会抛，
-     * 而这里「服务不在」是**允许的降级态**（按钮点了如实提示不支持，插件照常激活）。
-     * 面本身可能缺 `open`，一并挡掉，行内只认一个「有 open 的面」。
+     * 第十一轮修（2026-12-15 真机回归）：DSH 的 Host Remote 是**一个命名空间一个独立服务** ——
+     * 服务键就是 `remote.desktopFiles`（`@deepseek-ai/dsh-api-gateway/client` 的
+     * `remoteServiceKey()` 拼出来），基座 `remote` 服务上**不挂**命名空间属性（该包源码写明
+     * "install traced `remote.<namespace>` services; no JavaScript Proxy"）。官方客户端插件
+     * （`dsh-client-ui-open-in-app`、`dsh-client-ui-file-actions`）一律靠
+     * `inject: [..., 'remote', 'remote.desktopFiles']` 取面。第十轮写的
+     * `ctx.get('remote').desktopFiles` 在真机**恒为 undefined** ⇒ 每次都误报
+     * 「当前环境不支持打开文件夹」（即便宿主是 DSH Desktop，`canOpen` 为 true）。
+     *
+     * 取面认两条路径（宁可多认一种形状，也不要再出一条假的不支持）：先读命名空间服务
+     * `get('remote.desktopFiles')`，再回落读基座属性 `remote.desktopFiles`。面本身可能缺
+     * `open`，一并挡掉，行内只认一个「有 open 的面」；读服务抛错（不在作用域）也算降级态。
      */
-    function remoteDesktop(ctx) {
-      try {
-        if (ctx === null || ctx === undefined || typeof ctx.get !== 'function') return undefined
-        const remote = ctx.get('remote')
-        if (remote === null || remote === undefined) return undefined
-        const face = remote.desktopFiles
-        return face !== null && face !== undefined && typeof face.open === 'function' ? face : undefined
-      } catch (error) {
-        console.warn(TEXT.openFolderFailedLog, error)
-        return undefined
+    function namespaceFace(source) {
+      const usable = (face) => (face !== null && face !== undefined && typeof face.open === 'function'
+        ? face
+        : undefined)
+      const read = (probe) => {
+        try { return usable(probe()) } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+          return undefined
+        }
       }
+      const direct = read(() => (typeof source.get === 'function' ? source.get('remote.desktopFiles') : undefined))
+      if (direct !== undefined) return direct
+      const base = read(() => source.remote)
+      return usable(base === undefined ? undefined : base.desktopFiles)
+    }
+
+    /**
+     * 第十一轮修：apply 期建一个「面持有器」。`resolve()` 每次点击**现读**（命名空间可能在
+     * 插件激活之后才挂上，第十轮「apply 时取一次」的时序太脆），现读拿不到时用
+     * `ctx.inject(['remote.desktopFiles'])` 的回填值兜底（官方范式，服务出现即回调重跑）。
+     * 两条都拿不到 ⇒ 📂 点了如实提示「不支持」，整棵树照常可用。
+     */
+    function desktopFilesFace(ctx) {
+      const holder = { face: undefined }
+      if (ctx !== null && ctx !== undefined && typeof ctx.inject === 'function') {
+        try {
+          ctx.inject(['remote.desktopFiles'], (child) => { holder.face = namespaceFace(child) })
+        } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+        }
+      }
+      // 现读优先会每次点击都试一次 `get`（在作用域外会抛、打告警），故先用 `inject` 的回填面；
+      // 只有在没注入通道（无 `ctx.inject`）或回填为空时才现读。
+      return { resolve: () => holder.face ?? namespaceFace(ctx) }
     }
 
     /**
      * 第十轮：一次「打开文件夹」请求的执行体。回执只有两档 ——
      * `{ok:true}` / `{ok:false, reason:'unsupported' | 'failed'}`，由行内 toast 分文案。
-     * `desktopFiles.open` 是 Host 侧 `@Remote`，成功返回 `{opened:true}`；抛错
-     *（无桌面映射 / 被取消 / opener 失败）一律落成 `failed`，绝不把异常冒进渲染。
+     * `desktopFiles.open` 是 Host 侧 `@Remote`，客户端拿到的是 **RemoteResult 信封**：
+     * 成功 `{ok:true, value:{opened:true}}`，失败 `{ok:false, error}`（见
+     * `dsh-client-ui-open-in-app/src/client/open-path.ts`：`ok = (await this.remote.desktopFiles.open(request)).ok`）。
+     * 第十轮直接读 `value.opened` ⇒ 信封上读不到 ⇒ 即便真打开成功也误报失败；故信封与
+     * 旧式直值**两代形状都认**。抛错（无桌面映射 / 被取消 / opener 失败）一律 `failed`，
+     * 绝不把异常冒进渲染，也绝不假装成功。
      */
     async function requestOpenFolder(face, path) {
       if (face === undefined) return { ok: false, reason: 'unsupported' }
       try {
-        const value = await face.open({ path })
-        return value !== null && value !== undefined && value.opened === true
-          ? { ok: true }
-          : { ok: false, reason: 'failed' }
+        const answer = await face.open({ path })
+        if (answer !== null && answer !== undefined && typeof answer === 'object') {
+          if (answer.ok === true) return { ok: true }
+          if (answer.ok === false) return { ok: false, reason: 'failed' }
+          if (answer.opened === true) return { ok: true }
+        }
+        return { ok: false, reason: 'failed' }
       } catch (error) {
         console.warn(TEXT.openFolderFailedLog, error)
         return { ok: false, reason: 'failed' }
@@ -3353,10 +3391,12 @@ window.__ModuleLoader__.load({
         if (typeof bound === 'function') translate = bound
       }
       /**
-       * 第十轮（§7.16）：Host 的原生桌面面（可能缺）。在 apply 时取一次，
-       * 行内 📂 只发请求 —— 与 §8 的降级口径一致：服务不在也能用整棵树，只是打开文件夹点了给提示。
+       * 第十轮（§7.16）：Host 的原生桌面面（可能缺）。第十一轮修成「面持有器」：
+       * 取面推迟到**每次点击现读**（＋ `ctx.inject(['remote.desktopFiles'])` 回填兜底），
+       * 插件先于命名空间服务挂载也不会永久落空。行内 📂 只发请求 —— 与 §8 的降级口径一致：
+       * 服务不在也能用整棵树，只是打开文件夹点了给提示。
        */
-      const desktop = remoteDesktop(ctx)
+      const desktop = desktopFilesFace(ctx)
       /**
        * 「添加工作区」：选目录 → 交给 Workspace Controller 建工作区。
        * 只建不自动打开（原生那一步是否顺带开会话未核实，这里选择保守行为）。
@@ -3473,7 +3513,7 @@ window.__ModuleLoader__.load({
             createGroupSession: (workspaceId) => ctx.sessions.create({ workspaceId }),
             // 第十轮：行尾 📂「打开工作区文件夹」。走 Host 的原生桌面面
             //（`desktopFiles.open`），不可用/失败都如实返回回执，由行内 toast 分文案。
-            openFolder: (path) => requestOpenFolder(desktop, path),
+            openFolder: (path) => requestOpenFolder(desktop.resolve(), path),
           }),
         }
         try {
