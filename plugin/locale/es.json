@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Árbol de navegación lateral · Gestión de sesiones",
+    "description": "Reemplaza la lista plana de “espacio de trabajo + sesiones” de la barra lateral por un árbol plegable, agrupable, arrastrable y con búsqueda, y añade la gestión de sesiones en la barra lateral: cambiar nombre, archivar, fijar y abrir la carpeta del espacio de trabajo. Cero dependencias, sin paso de compilación.",
+    "detail": "docs/DETAIL.es.md"
+  }
+}

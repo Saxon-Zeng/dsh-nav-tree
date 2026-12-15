@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Seitenleisten-Navigationsbaum · Sitzungsverwaltung",
+    "description": "Ersetzt die flache Liste von Arbeitsbereichen und Sitzungen in der Seitenleiste durch einen einklappbaren, gruppierbaren, durchsuchbaren Navigationsbaum und ergänzt die Sitzungsverwaltung in der Seitenleiste: Umbenennen, Archivieren, Anheften und Öffnen des Arbeitsbereichsordners. Keine Abhängigkeiten, kein Build-Schritt.",
+    "detail": "docs/DETAIL.de.md"
+  }
+}

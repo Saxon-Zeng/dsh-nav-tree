@@ -93,106 +93,714 @@ window.__ModuleLoader__.load({
      * 因此**不需要改 Host 半、不需要重启**。
      */
     const ROOT_OVERRIDE = '__root__'
-    const TEXT = {
-      section: '导航树',
-      tree: '树',
-      flat: '平铺',
-      inbox: '未归类',
-      untitled: '新会话',
-      unnamed: '未命名工作区',
-      noSessions: '暂无会话',
-      expand: '展开',
-      collapse: '折叠',
-      newSession: '新建会话',
-      newGroup: '新建分组',
-      newSubgroup: '在此新建子分组',
-      // 第三轮：新建分组先弹框选「实际工作区文件夹」，该工作区成为这个分组的
-      // `workspaceId` —— 分组行的 +（新建会话）就用它起会话，并把会话归入本分组。
-      newGroupPick: '新建分组 · 选择工作区',
-      bindTitle: '选择该分组的工作区',
-      bindHint: '选一个已注册工作区，或「浏览文件夹…」新建一个。分组的 + 会用这个目录新建会话。',
-      bindSearch: '搜索工作区…',
-      bindEmpty: '还没有已注册的工作区',
-      bindBrowse: '浏览文件夹…',
-      bindBusy: '正在选择…',
-      bindCancel: '取消',
-      bindCurrent: '当前',
-      bindNoPath: '（未注册）',
-      bindFailed: '选择工作区失败，请重试',
-      bindFirst: '先为该分组选择工作区',
-      bindChange: '更换该分组的工作区',
-      newSessionInGroup: '在该分组的工作区新建会话',
-      newSessionFailed: '新建会话失败，请重试',
-      rename: '重命名',
-      // 会话重命名：菜单项文案与原生 zh 词典 `rename` 逐字一致（「重命名」）；
-      // 行内输入框的 aria-label 用「重命名会话」，方便与节点改名区分。
-      renameSession: '重命名会话',
-      sessionRenameFailed: '[nav-tree] 重命名会话失败：',
-      sessionRenameFailedToast: '重命名失败，请重试',
-      // 删除分组的两步确认与撤销（点击 🗑 只进入确认态，确认后才真删）。
-      confirmRemove: '确定要删除「{name}」吗？',
-      removeYes: '确认删除',
-      removeNo: '取消',
-      removedToast: '已删除分组「{name}」',
-      undo: '撤销',
-      removeGroup: '删除分组',
-      removeHint: '删除后其中的会话回到其工作区或「未归类」',
-      groupFallback: '分组',
-      search: '搜索会话…',
-      // 跨工作区的全局置顶区（原型 `renderTree` 顶部那块）。
-      sectionPinned: '置顶',
-      // 第七轮「正在运行」映射区：区块标题 ＋ 行内标记
-      //（后者与原生 zh 词典 `locales.ts:115` 逐字一致）。
-      sectionRunning: '正在运行',
-      // 第八轮「近期会话」块：运行区之下、置顶之上（D25）。
-      sectionRecent: '近期会话',
-      waitingAnswer: '等待回答',
-      sectionInbox: '未归类',
-      sectionWorkspaces: '工作区',
-      noMatch: '没有匹配的会话',
-      // 第一轮优化片 A：折叠行的一条「最近会话」预告（首屏看不到会话行时仍能读出一行内容）。
-      peek: '最近',
-      // 第一轮优化片 B：树里一个分组都没有时的引导条（顺带把行尾 🎨 选色入口暴露出来）。
-      guideNoGroups: '还没有分组',
-      guideNewGroup: '新建分组',
-      guideColorHint: '把工作区拖到一起即可建组；建组后行尾 🎨 可选色',
-      // 与原生 zh 词典 `row.pinned: '已置顶'` 逐字一致。
-      pinned: '已置顶',
-      // 会话行内动作（原生 WC 的这三个按钮随接管一并下线，这里手搭；文案对齐原生 zh 词典）。
-      pin: '置顶会话',
-      unpin: '取消置顶',
-      archive: '归档会话',
-      menu: '更多操作',
-      // 原生 zh 词典 `menu.sessionId` / `toast.sessionIdCopied` / `toast.sessionIdCopyFailed` 逐字一致。
-      copyId: '复制 Session ID',
-      idCopied: 'Session ID 已复制',
-      idCopyFailed: '复制失败，请重试',
-      // §7.1 目录推导（P2）的两枚 chip 文案。
-      autoChip: '按目录自动挂载',
-      manualChip: '手动改挂',
-      detachedChip: '已脱离目录',
-      restoreAuto: '恢复按目录自动挂载（清除手动改挂）',
-      // §7.1 的推导开关（P2 第 3 片）：头部一枚开关，关掉即整棵树只认手工覆盖；
-      // v5 起它还是**分支粒度**的（`derive.only`），故工作区行尾另有一枚「仅此分支」入口。
-      derive: '推导',
-      deriveOn: '目录推导：已开启（点一下关闭，工作区全部留在根级）',
-      deriveOff: '目录推导：已关闭（点一下开启，按目录自动挂载工作区）',
-      deriveLimited: '目录推导：只对 {n} 个分支开启（点一下关闭全部推导）',
-      deriveBranch: '仅此分支：只有这个工作区参与目录推导',
-      deriveBranchOn: '仅此分支：已选中（再点一下把它移出推导名单）',
-      deriveBranchOff: '仅此分支：未选中（点一下只让它一个参与目录推导）',
-      deriveBranchIdle: '仅此分支：目录推导已整体关闭，打开后才生效',
-      // 手动选色的入口与取色板（§6 `nodes[].color`）；文案只说明动作，颜色名用色相名。
-      color: '设置颜色',
-      colorClear: '恢复自动配色',
-      // 与原生 zh 词典 `sessions.expand: '展开其余 {n} 个会话'` 逐字一致。
-      expandMore: '展开其余 {n} 个会话',
-      open: '打开会话',
-      addWorkspace: '添加工作区',
-      addFailed: '[nav-tree] 添加工作区失败：',
-      renameFailed: '[nav-tree] 重命名工作区失败：',
-      takeoverFailed: '[nav-tree] 接管 sidebar.workspaces 失败，回落原生导航：',
+    /**
+     * 第十一轮（多语言）：用户可见文案走 DSH 客户端 locale 服务，命名空间 `NS`。
+     * `zh` 是键集源（与改造前的 `TEXT` 逐条同值 ⇒ 中文呈现零变化），`en` 是 locale 服务
+     * 要求的第二门基准语言；ja / es / fr / de / ru / pt 为初稿（PROGRESS 第十一轮）。
+     * 座位注册声明 `locale: NS` ⇒ 切语言时框架重渲染本座位；下面的 `TEXT` 代理每次取值
+     * 现查绑定翻译 —— 改造前那 103 处 `TEXT.x` 调用点的写法与语义都不变。
+     */
+    const NS = 'saxonzeng.navTree'
+    const DICT = {
+      zh: {
+        "section": "导航树",
+        "tree": "树",
+        "flat": "平铺",
+        "inbox": "未归类",
+        "untitled": "新会话",
+        "unnamed": "未命名工作区",
+        "noSessions": "暂无会话",
+        "expand": "展开",
+        "collapse": "折叠",
+        "newSession": "新建会话",
+        "newGroup": "新建分组",
+        "newSubgroup": "在此新建子分组",
+        "newGroupPick": "新建分组 · 选择工作区",
+        "bindTitle": "选择该分组的工作区",
+        "bindHint": "选一个已注册工作区，或「浏览文件夹…」新建一个。分组的 + 会用这个目录新建会话。",
+        "bindSearch": "搜索工作区…",
+        "bindEmpty": "还没有已注册的工作区",
+        "bindBrowse": "浏览文件夹…",
+        "bindBusy": "正在选择…",
+        "bindCancel": "取消",
+        "bindCurrent": "当前",
+        "bindNoPath": "（未注册）",
+        "bindFailed": "选择工作区失败，请重试",
+        "bindFirst": "先为该分组选择工作区",
+        "bindChange": "更换该分组的工作区",
+        "newSessionInGroup": "在该分组的工作区新建会话",
+        "newSessionFailed": "新建会话失败，请重试",
+        "openFolder": "打开工作区文件夹",
+        "openFolderUnsupported": "当前环境不支持打开文件夹",
+        "openFolderFailed": "打开文件夹失败，请重试",
+        "openFolderFailedLog": "[nav-tree] 打开工作区文件夹失败：",
+        "rename": "重命名",
+        "renameSession": "重命名会话",
+        "sessionRenameFailed": "[nav-tree] 重命名会话失败：",
+        "sessionRenameFailedToast": "重命名失败，请重试",
+        "confirmRemove": "确定要删除「{name}」吗？",
+        "removeYes": "确认删除",
+        "removeNo": "取消",
+        "removedToast": "已删除分组「{name}」",
+        "undo": "撤销",
+        "removeGroup": "删除分组",
+        "removeHint": "删除后其中的会话回到其工作区或「未归类」",
+        "groupFallback": "分组",
+        "search": "搜索会话…",
+        "sectionPinned": "置顶",
+        "sectionRunning": "正在运行",
+        "sectionRecent": "近期会话",
+        "waitingAnswer": "等待回答",
+        "sectionInbox": "未归类",
+        "sectionWorkspaces": "工作区",
+        "noMatch": "没有匹配的会话",
+        "peek": "最近",
+        "guideNoGroups": "还没有分组",
+        "guideNewGroup": "新建分组",
+        "guideColorHint": "把工作区拖到一起即可建组；建组后行尾 🎨 可选色",
+        "pinned": "已置顶",
+        "pin": "置顶会话",
+        "unpin": "取消置顶",
+        "archive": "归档会话",
+        "menu": "更多操作",
+        "copyId": "复制 Session ID",
+        "idCopied": "Session ID 已复制",
+        "idCopyFailed": "复制失败，请重试",
+        "autoChip": "按目录自动挂载",
+        "manualChip": "手动改挂",
+        "detachedChip": "已脱离目录",
+        "restoreAuto": "恢复按目录自动挂载（清除手动改挂）",
+        "derive": "推导",
+        "deriveOn": "目录推导：已开启（点一下关闭，工作区全部留在根级）",
+        "deriveOff": "目录推导：已关闭（点一下开启，按目录自动挂载工作区）",
+        "deriveLimited": "目录推导：只对 {n} 个分支开启（点一下关闭全部推导）",
+        "deriveBranch": "仅此分支：只有这个工作区参与目录推导",
+        "deriveBranchOn": "仅此分支：已选中（再点一下把它移出推导名单）",
+        "deriveBranchOff": "仅此分支：未选中（点一下只让它一个参与目录推导）",
+        "deriveBranchIdle": "仅此分支：目录推导已整体关闭，打开后才生效",
+        "color": "设置颜色",
+        "colorClear": "恢复自动配色",
+        "expandMore": "展开其余 {n} 个会话",
+        "justNow": "刚刚",
+        "open": "打开会话",
+        "addWorkspace": "添加工作区",
+        "addFailed": "[nav-tree] 添加工作区失败：",
+        "renameFailed": "[nav-tree] 重命名工作区失败：",
+        "takeoverFailed": "[nav-tree] 接管 sidebar.workspaces 失败，回落原生导航：",
+      },
+      en: {
+        "section": "Navigation tree",
+        "tree": "Tree",
+        "flat": "Flat",
+        "inbox": "Uncategorized",
+        "untitled": "New session",
+        "unnamed": "Untitled workspace",
+        "noSessions": "No sessions yet",
+        "expand": "Expand",
+        "collapse": "Collapse",
+        "newSession": "New session",
+        "newGroup": "New group",
+        "newSubgroup": "New subgroup here",
+        "newGroupPick": "New group · Choose a workspace",
+        "bindTitle": "Choose this group's workspace",
+        "bindHint": "Pick a registered workspace, or create one with “Browse folder…”. The group's + starts a session in that directory.",
+        "bindSearch": "Search workspaces…",
+        "bindEmpty": "No registered workspaces yet",
+        "bindBrowse": "Browse folder…",
+        "bindBusy": "Choosing…",
+        "bindCancel": "Cancel",
+        "bindCurrent": "Current",
+        "bindNoPath": "(not registered)",
+        "bindFailed": "Choosing a workspace failed. Try again.",
+        "bindFirst": "Choose a workspace for this group first",
+        "bindChange": "Change this group's workspace",
+        "newSessionInGroup": "Start a session in this group's workspace",
+        "newSessionFailed": "Starting a session failed. Try again.",
+        "openFolder": "Open workspace folder",
+        "openFolderUnsupported": "This environment cannot open folders",
+        "openFolderFailed": "Opening the folder failed. Try again.",
+        "openFolderFailedLog": "[nav-tree] Opening the workspace folder failed:",
+        "rename": "Rename",
+        "renameSession": "Rename session",
+        "sessionRenameFailed": "[nav-tree] Renaming the session failed:",
+        "sessionRenameFailedToast": "Renaming failed. Try again.",
+        "confirmRemove": "Delete “{name}”?",
+        "removeYes": "Delete",
+        "removeNo": "Cancel",
+        "removedToast": "Deleted the group “{name}”",
+        "undo": "Undo",
+        "removeGroup": "Delete group",
+        "removeHint": "Its sessions return to their workspace or Uncategorized.",
+        "groupFallback": "Group",
+        "search": "Search sessions…",
+        "sectionPinned": "Pinned",
+        "sectionRunning": "Running",
+        "sectionRecent": "Recent sessions",
+        "waitingAnswer": "Waiting for an answer",
+        "sectionInbox": "Uncategorized",
+        "sectionWorkspaces": "Workspaces",
+        "noMatch": "No matching sessions",
+        "peek": "Latest",
+        "guideNoGroups": "No groups yet",
+        "guideNewGroup": "New group",
+        "guideColorHint": "Drag workspaces together to make a group; then pick a color at the row's 🎨",
+        "pinned": "Pinned",
+        "pin": "Pin session",
+        "unpin": "Unpin",
+        "archive": "Archive session",
+        "menu": "More actions",
+        "copyId": "Copy session ID",
+        "idCopied": "Session ID copied",
+        "idCopyFailed": "Copying failed. Try again.",
+        "autoChip": "Auto-mounted by directory",
+        "manualChip": "Manually re-parented",
+        "detachedChip": "Detached from directory",
+        "restoreAuto": "Restore directory auto-mounting (clears the manual parent)",
+        "derive": "Derive",
+        "deriveOn": "Directory derivation: on (click to turn off; every workspace stays at the top level)",
+        "deriveOff": "Directory derivation: off (click to turn on; workspaces mount under their directory)",
+        "deriveLimited": "Directory derivation: on for {n} branches (click to turn off all)",
+        "deriveBranch": "This branch only: only this workspace joins directory derivation",
+        "deriveBranchOn": "This branch only: selected (click again to remove it from derivation)",
+        "deriveBranchOff": "This branch only: not selected (click to let only it join directory derivation)",
+        "deriveBranchIdle": "This branch only: derivation is off globally, turn it on first",
+        "color": "Set color",
+        "colorClear": "Restore the automatic color",
+        "expandMore": "Show {n} more sessions",
+        "justNow": "just now",
+        "open": "Open session",
+        "addWorkspace": "Add workspace",
+        "addFailed": "[nav-tree] Adding the workspace failed:",
+        "renameFailed": "[nav-tree] Renaming the workspace failed:",
+        "takeoverFailed": "[nav-tree] Failed to take over sidebar.workspaces; falling back to the native navigation:",
+      },
+      ja: {
+        "section": "ナビゲーションツリー",
+        "tree": "ツリー",
+        "flat": "フラット",
+        "inbox": "未分類",
+        "untitled": "新しいセッション",
+        "unnamed": "無題のワークスペース",
+        "noSessions": "セッションはまだありません",
+        "expand": "展開",
+        "collapse": "折りたたむ",
+        "newSession": "新しいセッション",
+        "newGroup": "新しいグループ",
+        "newSubgroup": "ここにサブグループを作成",
+        "newGroupPick": "新しいグループ · ワークスペースを選択",
+        "bindTitle": "このグループのワークスペースを選択",
+        "bindHint": "登録済みのワークスペースを選ぶか、“フォルダーを参照…”で新規作成します。グループの + はそのフォルダーでセッションを開始します。",
+        "bindSearch": "ワークスペースを検索…",
+        "bindEmpty": "登録済みのワークスペースはまだありません",
+        "bindBrowse": "フォルダーを参照…",
+        "bindBusy": "選択中…",
+        "bindCancel": "キャンセル",
+        "bindCurrent": "現在",
+        "bindNoPath": "（未登録）",
+        "bindFailed": "ワークスペースの選択に失敗しました。もう一度お試しください。",
+        "bindFirst": "先にこのグループのワークスペースを選択してください",
+        "bindChange": "このグループのワークスペースを変更",
+        "newSessionInGroup": "このグループのワークスペースでセッションを開始",
+        "newSessionFailed": "セッションを開始できませんでした。もう一度お試しください。",
+        "openFolder": "ワークスペースフォルダーを開く",
+        "openFolderUnsupported": "この環境ではフォルダーを開けません",
+        "openFolderFailed": "フォルダーを開けませんでした。もう一度お試しください。",
+        "openFolderFailedLog": "[nav-tree] ワークスペースフォルダーを開けませんでした:",
+        "rename": "名前を変更",
+        "renameSession": "セッション名を変更",
+        "sessionRenameFailed": "[nav-tree] セッション名の変更に失敗しました:",
+        "sessionRenameFailedToast": "名前の変更に失敗しました。もう一度お試しください。",
+        "confirmRemove": "“{name}”を削除しますか？",
+        "removeYes": "削除",
+        "removeNo": "キャンセル",
+        "removedToast": "グループ“{name}”を削除しました",
+        "undo": "元に戻す",
+        "removeGroup": "グループを削除",
+        "removeHint": "このグループのセッションは元のワークスペースまたは未分類に戻ります。",
+        "groupFallback": "グループ",
+        "search": "セッションを検索…",
+        "sectionPinned": "ピン留め",
+        "sectionRunning": "実行中",
+        "sectionRecent": "最近のセッション",
+        "waitingAnswer": "回答待ち",
+        "sectionInbox": "未分類",
+        "sectionWorkspaces": "ワークスペース",
+        "noMatch": "一致するセッションはありません",
+        "peek": "最新",
+        "guideNoGroups": "グループはまだありません",
+        "guideNewGroup": "新しいグループ",
+        "guideColorHint": "ワークスペースをドラッグでまとめるとグループになります。色は行末の 🎨 から。",
+        "pinned": "ピン留め済み",
+        "pin": "セッションをピン留め",
+        "unpin": "ピン留めを解除",
+        "archive": "セッションをアーカイブ",
+        "menu": "その他の操作",
+        "copyId": "セッションIDをコピー",
+        "idCopied": "セッションIDをコピーしました",
+        "idCopyFailed": "コピーに失敗しました。もう一度お試しください。",
+        "autoChip": "ディレクトリで自動マウント",
+        "manualChip": "手動で付け替え",
+        "detachedChip": "ディレクトリから分離",
+        "restoreAuto": "ディレクトリの自動マウントに戻す（手動の親を解除）",
+        "derive": "導出",
+        "deriveOn": "ディレクトリ導出：オン（クリックでオフ。ワークスペースはすべて最上位に残ります）",
+        "deriveOff": "ディレクトリ導出：オフ（クリックでオン。ワークスペースはディレクトリ配下に配置されます）",
+        "deriveLimited": "ディレクトリ導出：{n} 個のブランチでオン（クリックですべてオフ）",
+        "deriveBranch": "このブランチのみ：このワークスペースだけがディレクトリ導出に参加します",
+        "deriveBranchOn": "このブランチのみ：選択済み（もう一度クリックで導出から外します）",
+        "deriveBranchOff": "このブランチのみ：未選択（クリックでこのワークスペースだけを導出に参加させます）",
+        "deriveBranchIdle": "このブランチのみ：導出は全体でオフです。先にオンにしてください",
+        "color": "色を設定",
+        "colorClear": "自動の色に戻す",
+        "expandMore": "さらに{n}件のセッションを表示",
+        "justNow": "たった今",
+        "open": "セッションを開く",
+        "addWorkspace": "ワークスペースを追加",
+        "addFailed": "[nav-tree] ワークスペースの追加に失敗しました:",
+        "renameFailed": "[nav-tree] ワークスペース名の変更に失敗しました:",
+        "takeoverFailed": "[nav-tree] sidebar.workspaces の引き継ぎに失敗しました。ネイティブのナビゲーションにフォールバックします:",
+      },
+      es: {
+        "section": "Árbol de navegación",
+        "tree": "Árbol",
+        "flat": "Plano",
+        "inbox": "Sin categoría",
+        "untitled": "Nueva sesión",
+        "unnamed": "Espacio de trabajo sin título",
+        "noSessions": "Aún no hay sesiones",
+        "expand": "Expandir",
+        "collapse": "Contraer",
+        "newSession": "Nueva sesión",
+        "newGroup": "Nuevo grupo",
+        "newSubgroup": "Nuevo subgrupo aquí",
+        "newGroupPick": "Nuevo grupo · Elegir un espacio de trabajo",
+        "bindTitle": "Elige el espacio de trabajo de este grupo",
+        "bindHint": "Elige un espacio de trabajo registrado, o crea uno con “Examinar carpeta…”. El + del grupo inicia una sesión en ese directorio.",
+        "bindSearch": "Buscar espacios de trabajo…",
+        "bindEmpty": "Aún no hay espacios de trabajo registrados",
+        "bindBrowse": "Examinar carpeta…",
+        "bindBusy": "Eligiendo…",
+        "bindCancel": "Cancelar",
+        "bindCurrent": "Actual",
+        "bindNoPath": "(sin registrar)",
+        "bindFailed": "No se pudo elegir el espacio de trabajo. Inténtalo de nuevo.",
+        "bindFirst": "Elige primero un espacio de trabajo para este grupo",
+        "bindChange": "Cambiar el espacio de trabajo de este grupo",
+        "newSessionInGroup": "Iniciar una sesión en el espacio de trabajo de este grupo",
+        "newSessionFailed": "No se pudo crear la sesión. Inténtalo de nuevo.",
+        "openFolder": "Abrir carpeta del espacio de trabajo",
+        "openFolderUnsupported": "Este entorno no puede abrir carpetas",
+        "openFolderFailed": "No se pudo abrir la carpeta. Inténtalo de nuevo.",
+        "openFolderFailedLog": "[nav-tree] No se pudo abrir la carpeta del espacio de trabajo:",
+        "rename": "Cambiar nombre",
+        "renameSession": "Cambiar nombre de sesión",
+        "sessionRenameFailed": "[nav-tree] No se pudo cambiar el nombre de la sesión:",
+        "sessionRenameFailedToast": "No se pudo cambiar el nombre. Inténtalo de nuevo.",
+        "confirmRemove": "¿Eliminar “{name}”?",
+        "removeYes": "Eliminar",
+        "removeNo": "Cancelar",
+        "removedToast": "Se eliminó el grupo “{name}”",
+        "undo": "Deshacer",
+        "removeGroup": "Eliminar grupo",
+        "removeHint": "Sus sesiones vuelven a su espacio de trabajo o a Sin categoría.",
+        "groupFallback": "Grupo",
+        "search": "Buscar sesiones…",
+        "sectionPinned": "Fijadas",
+        "sectionRunning": "En ejecución",
+        "sectionRecent": "Sesiones recientes",
+        "waitingAnswer": "Esperando respuesta",
+        "sectionInbox": "Sin categoría",
+        "sectionWorkspaces": "Espacios de trabajo",
+        "noMatch": "No hay sesiones coincidentes",
+        "peek": "Última",
+        "guideNoGroups": "Aún no hay grupos",
+        "guideNewGroup": "Nuevo grupo",
+        "guideColorHint": "Arrastra espacios de trabajo juntos para crear un grupo; luego elige un color en el 🎨 de la fila",
+        "pinned": "Fijado",
+        "pin": "Fijar sesión",
+        "unpin": "Desfijar",
+        "archive": "Archivar sesión",
+        "menu": "Más acciones",
+        "copyId": "Copiar ID de sesión",
+        "idCopied": "ID de sesión copiada",
+        "idCopyFailed": "La copia falló. Intentar otra vez.",
+        "autoChip": "Montado automáticamente por directorio",
+        "manualChip": "Reasignado manualmente",
+        "detachedChip": "Separado del directorio",
+        "restoreAuto": "Restaurar el montaje automático por directorio (borra el padre manual)",
+        "derive": "Derivar",
+        "deriveOn": "Derivación por directorio: activada (haz clic para desactivarla; todos los espacios de trabajo permanecen en el nivel superior)",
+        "deriveOff": "Derivación por directorio: desactivada (haz clic para activarla; los espacios de trabajo se montan bajo su directorio)",
+        "deriveLimited": "Derivación por directorio: activada para {n} ramas (haz clic para desactivar todas)",
+        "deriveBranch": "Solo esta rama: solo este espacio de trabajo participa en la derivación por directorio",
+        "deriveBranchOn": "Solo esta rama: seleccionada (haz clic de nuevo para quitarla de la derivación)",
+        "deriveBranchOff": "Solo esta rama: no seleccionada (haz clic para que solo ella participe en la derivación por directorio)",
+        "deriveBranchIdle": "Solo esta rama: la derivación está desactivada globalmente, actívala primero",
+        "color": "Establecer color",
+        "colorClear": "Restaurar el color automático",
+        "expandMore": "Mostrar {n} más sesiones",
+        "justNow": "ahora mismo",
+        "open": "Abrir sesión",
+        "addWorkspace": "Agregar espacio de trabajo",
+        "addFailed": "[nav-tree] No se pudo agregar el espacio de trabajo:",
+        "renameFailed": "[nav-tree] No se pudo cambiar el nombre del espacio de trabajo:",
+        "takeoverFailed": "[nav-tree] No se pudo tomar el control de sidebar.workspaces; se recurre a la navegación nativa:",
+      },
+      fr: {
+        "section": "Arborescence de navigation",
+        "tree": "Arborescence",
+        "flat": "Dans une liste",
+        "inbox": "Non classées",
+        "untitled": "Nouvelle séance",
+        "unnamed": "Espace de travail sans titre",
+        "noSessions": "Aucune séance pour l’instant",
+        "expand": "Développer",
+        "collapse": "Réduire",
+        "newSession": "Nouvelle séance",
+        "newGroup": "Nouveau groupe",
+        "newSubgroup": "Nouveau sous-groupe ici",
+        "newGroupPick": "Nouveau groupe · Choisir un espace de travail",
+        "bindTitle": "Choisir l’espace de travail de ce groupe",
+        "bindHint": "Choisissez un espace de travail enregistré ou créez-en un via “Parcourir le dossier…”. Le + du groupe y démarre une session.",
+        "bindSearch": "Rechercher des espaces de travail…",
+        "bindEmpty": "Aucun espace de travail enregistré pour l’instant",
+        "bindBrowse": "Parcourir le dossier…",
+        "bindBusy": "Sélection en cours…",
+        "bindCancel": "Annuler",
+        "bindCurrent": "Actuel",
+        "bindNoPath": "(non enregistré)",
+        "bindFailed": "La sélection de l’espace de travail a échoué. Réessayez.",
+        "bindFirst": "Choisissez d’abord un espace de travail pour ce groupe",
+        "bindChange": "Changer l’espace de travail de ce groupe",
+        "newSessionInGroup": "Démarrer une session dans l’espace de travail de ce groupe",
+        "newSessionFailed": "Le démarrage de la session a échoué. Réessayez.",
+        "openFolder": "Ouvrir le dossier de l’espace de travail",
+        "openFolderUnsupported": "Cet environnement ne peut pas ouvrir de dossiers",
+        "openFolderFailed": "L’ouverture du dossier a échoué. Réessayez.",
+        "openFolderFailedLog": "[nav-tree] Échec de l’ouverture du dossier de l’espace de travail :",
+        "rename": "Renommer",
+        "renameSession": "Renommer la session",
+        "sessionRenameFailed": "[nav-tree] Échec du renommage de la session :",
+        "sessionRenameFailedToast": "Le renommage a échoué. Réessayez.",
+        "confirmRemove": "Supprimer “{name}” ?",
+        "removeYes": "Supprimer",
+        "removeNo": "Annuler",
+        "removedToast": "Groupe “{name}” supprimé",
+        "undo": "Annuler",
+        "removeGroup": "Supprimer le groupe",
+        "removeHint": "Ses sessions reviennent dans leur espace de travail ou “Non classées”.",
+        "groupFallback": "Groupe",
+        "search": "Rechercher des sessions…",
+        "sectionPinned": "Épinglé",
+        "sectionRunning": "En cours",
+        "sectionRecent": "Sessions récentes",
+        "waitingAnswer": "En attente de réponse",
+        "sectionInbox": "Non classées",
+        "sectionWorkspaces": "Espaces de travail",
+        "noMatch": "Aucune session correspondante",
+        "peek": "Récent",
+        "guideNoGroups": "Aucun groupe pour l’instant",
+        "guideNewGroup": "Nouveau groupe",
+        "guideColorHint": "Glissez des espaces de travail ensemble pour créer un groupe ; choisissez ensuite une couleur via 🎨 sur la ligne.",
+        "pinned": "Épinglé",
+        "pin": "Épingler la session",
+        "unpin": "Désépingler la session",
+        "archive": "Archiver la session",
+        "menu": "Plus d’actions",
+        "copyId": "Copier l’ID de session",
+        "idCopied": "ID de session copié",
+        "idCopyFailed": "La copie a échoué. Réessayez.",
+        "autoChip": "Monté automatiquement par dossier",
+        "manualChip": "Rattaché manuellement",
+        "detachedChip": "Détaché du dossier",
+        "restoreAuto": "Rétablir le montage automatique par dossier (efface le parent manuel)",
+        "derive": "Dériver",
+        "deriveOn": "Dérivation par dossier : activée (cliquez pour désactiver ; tous les espaces de travail restent au premier niveau)",
+        "deriveOff": "Dérivation par dossier : désactivée (cliquez pour activer ; les espaces de travail se montent sous leur dossier)",
+        "deriveLimited": "Dérivation par dossier : activée pour {n} branches (cliquez pour tout désactiver)",
+        "deriveBranch": "Cette branche seulement : seul cet espace de travail rejoint la dérivation par dossier",
+        "deriveBranchOn": "Cette branche seulement : sélectionnée (cliquez à nouveau pour l’exclure de la dérivation)",
+        "deriveBranchOff": "Cette branche seulement : non sélectionnée (cliquez pour que seule celle-ci rejoigne la dérivation)",
+        "deriveBranchIdle": "Cette branche seulement : la dérivation est désactivée globalement, activez-la d’abord",
+        "color": "Définir la couleur",
+        "colorClear": "Rétablir la couleur automatique",
+        "expandMore": "Afficher {n} plus de sessions",
+        "justNow": "maintenant",
+        "open": "Ouvrir la session",
+        "addWorkspace": "Ajouter un espace de travail",
+        "addFailed": "[nav-tree] Échec de l’ajout de l’espace de travail :",
+        "renameFailed": "[nav-tree] Échec du renommage de l’espace de travail :",
+        "takeoverFailed": "[nav-tree] Échec de la prise en charge de sidebar.workspaces ; retour à la navigation native :",
+      },
+      de: {
+        "section": "Navigationsbaum",
+        "tree": "Baum",
+        "flat": "Liste",
+        "inbox": "Nicht gruppiert",
+        "untitled": "Neue Sitzung",
+        "unnamed": "Arbeitsbereich ohne Titel",
+        "noSessions": "Noch keine Sitzungen",
+        "expand": "Ausklappen",
+        "collapse": "Zuklappen",
+        "newSession": "Neue Sitzung",
+        "newGroup": "Neue Gruppe",
+        "newSubgroup": "Neue Untergruppe hier",
+        "newGroupPick": "Neue Gruppe · Arbeitsbereich wählen",
+        "bindTitle": "Arbeitsbereich für diese Gruppe wählen",
+        "bindHint": "Wählen Sie einen registrierten Arbeitsbereich oder erstellen Sie einen über “Ordner durchsuchen…”. Das + der Gruppe startet eine Sitzung in diesem Verzeichnis.",
+        "bindSearch": "Arbeitsbereiche suchen…",
+        "bindEmpty": "Noch keine registrierten Arbeitsbereiche",
+        "bindBrowse": "Ordner durchsuchen…",
+        "bindBusy": "Auswahl läuft…",
+        "bindCancel": "Abbrechen",
+        "bindCurrent": "Aktuell",
+        "bindNoPath": "(nicht registriert)",
+        "bindFailed": "Arbeitsbereich konnte nicht gewählt werden. Erneut versuchen.",
+        "bindFirst": "Wählen Sie zuerst einen Arbeitsbereich für diese Gruppe",
+        "bindChange": "Arbeitsbereich dieser Gruppe ändern",
+        "newSessionInGroup": "Sitzung im Arbeitsbereich dieser Gruppe starten",
+        "newSessionFailed": "Sitzung konnte nicht gestartet werden. Erneut versuchen.",
+        "openFolder": "Arbeitsbereichsordner öffnen",
+        "openFolderUnsupported": "Diese Umgebung kann keine Ordner öffnen",
+        "openFolderFailed": "Ordner konnte nicht geöffnet werden. Erneut versuchen.",
+        "openFolderFailedLog": "[nav-tree] Arbeitsbereichsordner konnte nicht geöffnet werden:",
+        "rename": "Umbenennen",
+        "renameSession": "Sitzung umbenennen",
+        "sessionRenameFailed": "[nav-tree] Sitzung konnte nicht umbenannt werden:",
+        "sessionRenameFailedToast": "Umbenennen fehlgeschlagen. Erneut versuchen.",
+        "confirmRemove": "“{name}” löschen?",
+        "removeYes": "Löschen",
+        "removeNo": "Abbrechen",
+        "removedToast": "Gruppe “{name}” gelöscht",
+        "undo": "Rückgängig",
+        "removeGroup": "Gruppe löschen",
+        "removeHint": "Die Sitzungen kehren in ihren Arbeitsbereich oder zu “Nicht gruppiert” zurück.",
+        "groupFallback": "Gruppe",
+        "search": "Sitzungen suchen…",
+        "sectionPinned": "Angepinnt",
+        "sectionRunning": "Laufen",
+        "sectionRecent": "Letzte Sitzungen",
+        "waitingAnswer": "Warte auf Antwort",
+        "sectionInbox": "Nicht gruppiert",
+        "sectionWorkspaces": "Arbeitsbereiche",
+        "noMatch": "Keine passenden Sitzungen",
+        "peek": "Neueste",
+        "guideNoGroups": "Noch keine Gruppen",
+        "guideNewGroup": "Neue Gruppe",
+        "guideColorHint": "Arbeitsbereiche zusammenziehen, um eine Gruppe zu erstellen; dann am 🎨 der Zeile eine Farbe wählen",
+        "pinned": "Angepinnt",
+        "pin": "Sitzung anheften",
+        "unpin": "Lösen",
+        "archive": "Sitzung archivieren",
+        "menu": "Weitere Aktionen",
+        "copyId": "Sitzungs-ID kopieren",
+        "idCopied": "Sitzungs-ID kopiert",
+        "idCopyFailed": "Der Kopiervorgang ist fehlgeschlagen. Versuchen Sie es erneut.",
+        "autoChip": "Automatisch nach Verzeichnis eingehängt",
+        "manualChip": "Manuell umgehängt",
+        "detachedChip": "Vom Verzeichnis getrennt",
+        "restoreAuto": "Automatisches Einhängen nach Verzeichnis wiederherstellen (manuelles übergeordnetes Element löschen)",
+        "derive": "Ableiten",
+        "deriveOn": "Verzeichnis-Ableitung: an (klicken zum Ausschalten; jeder Arbeitsbereich bleibt auf oberster Ebene)",
+        "deriveOff": "Verzeichnis-Ableitung: aus (klicken zum Einschalten; Arbeitsbereiche werden unter ihrem Verzeichnis eingehängt)",
+        "deriveLimited": "Verzeichnis-Ableitung: für {n} Zweige an (klicken zum Ausschalten aller)",
+        "deriveBranch": "Nur dieser Zweig: nur dieser Arbeitsbereich nimmt an der Verzeichnis-Ableitung teil",
+        "deriveBranchOn": "Nur dieser Zweig: ausgewählt (erneut klicken, um ihn aus der Ableitung zu entfernen)",
+        "deriveBranchOff": "Nur dieser Zweig: nicht ausgewählt (klicken, damit nur er an der Verzeichnis-Ableitung teilnimmt)",
+        "deriveBranchIdle": "Nur dieser Zweig: Ableitung ist global aus; zuerst einschalten",
+        "color": "Farbe festlegen",
+        "colorClear": "Automatische Farbe wiederherstellen",
+        "expandMore": "Weitere Sitzungen anzeigen {n}",
+        "justNow": "jetzt",
+        "open": "Sitzung öffnen",
+        "addWorkspace": "Arbeitsbereich hinzufügen",
+        "addFailed": "[nav-tree] Arbeitsbereich konnte nicht hinzugefügt werden:",
+        "renameFailed": "[nav-tree] Arbeitsbereich konnte nicht umbenannt werden:",
+        "takeoverFailed": "[nav-tree] Übernahme von sidebar.workspaces fehlgeschlagen; Rückfall auf die native Navigation:",
+      },
+      ru: {
+        "section": "Дерево навигации",
+        "tree": "Дерево",
+        "flat": "Список",
+        "inbox": "Без категории",
+        "untitled": "Новая сессия",
+        "unnamed": "Рабочая область без названия",
+        "noSessions": "Сеансов пока нет",
+        "expand": "Развернуть",
+        "collapse": "Свернуть",
+        "newSession": "Новая сессия",
+        "newGroup": "Новая группа",
+        "newSubgroup": "Новая подгруппа здесь",
+        "newGroupPick": "Новая группа · Выбор рабочей области",
+        "bindTitle": "Выберите рабочую область группы",
+        "bindHint": "Выберите зарегистрированную рабочую область или создайте её через “Обзор папки…”. Кнопка + группы создаёт сессию в этой папке.",
+        "bindSearch": "Поиск рабочих областей…",
+        "bindEmpty": "Зарегистрированных рабочих областей пока нет",
+        "bindBrowse": "Обзор папки…",
+        "bindBusy": "Выбор…",
+        "bindCancel": "Отмена",
+        "bindCurrent": "Текущая",
+        "bindNoPath": "(не зарегистрирована)",
+        "bindFailed": "Не удалось выбрать рабочую область. Повторите попытку.",
+        "bindFirst": "Сначала выберите рабочую область для группы",
+        "bindChange": "Сменить рабочую область группы",
+        "newSessionInGroup": "Создать сессию в рабочей области группы",
+        "newSessionFailed": "Не удалось создать сессию. Повторите попытку.",
+        "openFolder": "Открыть папку рабочей области",
+        "openFolderUnsupported": "В этой среде нельзя открывать папки",
+        "openFolderFailed": "Не удалось открыть папку. Повторите попытку.",
+        "openFolderFailedLog": "[nav-tree] Не удалось открыть папку рабочей области:",
+        "rename": "Переименовать",
+        "renameSession": "Переименовать сеанс",
+        "sessionRenameFailed": "[nav-tree] Не удалось переименовать сеанс:",
+        "sessionRenameFailedToast": "Не удалось переименовать. Повторите попытку.",
+        "confirmRemove": "Удалить “{name}”?",
+        "removeYes": "Удалить",
+        "removeNo": "Отмена",
+        "removedToast": "Группа “{name}” удалена",
+        "undo": "Отменить",
+        "removeGroup": "Удалить группу",
+        "removeHint": "Её сеансы вернутся в свою рабочую область или в “Без категории”.",
+        "groupFallback": "Группа",
+        "search": "Поиск сеансов…",
+        "sectionPinned": "Закреплённые",
+        "sectionRunning": "Выполняется",
+        "sectionRecent": "Недавние сеансы",
+        "waitingAnswer": "Ожидание ответа",
+        "sectionInbox": "Без категории",
+        "sectionWorkspaces": "Рабочие пространства",
+        "noMatch": "Нет подходящих сеансов",
+        "peek": "Последнее",
+        "guideNoGroups": "Групп пока нет",
+        "guideNewGroup": "Новая группа",
+        "guideColorHint": "Перетащите рабочие области, чтобы создать группу; затем выберите цвет у значка 🎨 в строке.",
+        "pinned": "Закреплено",
+        "pin": "Закрепить сеанс",
+        "unpin": "Открепить",
+        "archive": "Архивировать сеанс",
+        "menu": "Ещё действия",
+        "copyId": "Копировать идентификатор сеанса",
+        "idCopied": "Идентификатор сеанса скопирован",
+        "idCopyFailed": "Не удалось скопировать. Повторите попытку.",
+        "autoChip": "Автомонтирование по каталогу",
+        "manualChip": "Ручное перемещение",
+        "detachedChip": "Отсоединено от каталога",
+        "restoreAuto": "Вернуть автомонтирование по каталогу (снять ручное перемещение)",
+        "derive": "Вывод",
+        "deriveOn": "Вывод по каталогу: вкл (нажмите, чтобы выключить; все рабочие области останутся на верхнем уровне)",
+        "deriveOff": "Вывод по каталогу: выкл (нажмите, чтобы включить; рабочие области монтируются под своим каталогом)",
+        "deriveLimited": "Вывод по каталогу: вкл для {n} веток (нажмите, чтобы выключить все)",
+        "deriveBranch": "Только эта ветка: только эта рабочая область участвует в выводе по каталогу",
+        "deriveBranchOn": "Только эта ветка: выбрано (нажмите ещё раз, чтобы исключить её из вывода)",
+        "deriveBranchOff": "Только эта ветка: не выбрано (нажмите, чтобы в выводе участвовала только она)",
+        "deriveBranchIdle": "Только эта ветка: вывод отключён для всех, сначала включите его",
+        "color": "Задать цвет",
+        "colorClear": "Вернуть автоматический цвет",
+        "expandMore": "Показать ещё {n} сеансов",
+        "justNow": "Только что",
+        "open": "Открыть сеанс",
+        "addWorkspace": "Добавить рабочую область",
+        "addFailed": "[nav-tree] Не удалось добавить рабочую область:",
+        "renameFailed": "[nav-tree] Не удалось переименовать рабочую область:",
+        "takeoverFailed": "[nav-tree] Не удалось перехватить sidebar.workspaces; переход к штатной навигации:",
+      },
+      pt: {
+        "section": "Árvore de navegação",
+        "tree": "Árvore",
+        "flat": "Lista",
+        "inbox": "Sem categoria",
+        "untitled": "Nova sessão",
+        "unnamed": "Espaço de trabalho sem título",
+        "noSessions": "Ainda não há sessões",
+        "expand": "Expandir",
+        "collapse": "Recolher",
+        "newSession": "Nova sessão",
+        "newGroup": "Novo grupo",
+        "newSubgroup": "Novo subgrupo aqui",
+        "newGroupPick": "Novo grupo · Escolha um espaço de trabalho",
+        "bindTitle": "Escolha o espaço de trabalho deste grupo",
+        "bindHint": "Escolha um espaço de trabalho registrado ou crie um com “Escolher pasta…”. O + do grupo inicia uma sessão nesse diretório.",
+        "bindSearch": "Buscar espaços de trabalho…",
+        "bindEmpty": "Ainda não há espaços de trabalho registrados",
+        "bindBrowse": "Escolher pasta…",
+        "bindBusy": "Escolhendo…",
+        "bindCancel": "Cancelar",
+        "bindCurrent": "Atual",
+        "bindNoPath": "(não registrado)",
+        "bindFailed": "Falha ao escolher o espaço de trabalho. Tente novamente.",
+        "bindFirst": "Escolha um espaço de trabalho para este grupo primeiro",
+        "bindChange": "Alterar o espaço de trabalho deste grupo",
+        "newSessionInGroup": "Iniciar uma sessão no espaço de trabalho deste grupo",
+        "newSessionFailed": "Falha ao iniciar a sessão. Tente novamente.",
+        "openFolder": "Abrir pasta do espaço de trabalho",
+        "openFolderUnsupported": "Este ambiente não pode abrir pastas",
+        "openFolderFailed": "Falha ao abrir a pasta. Tente novamente.",
+        "openFolderFailedLog": "[nav-tree] Falha ao abrir a pasta do espaço de trabalho:",
+        "rename": "Renomear",
+        "renameSession": "Renomear sessão",
+        "sessionRenameFailed": "[nav-tree] Falha ao renomear a sessão:",
+        "sessionRenameFailedToast": "Falha ao renomear. Tente novamente.",
+        "confirmRemove": "Excluir “{name}”?",
+        "removeYes": "Excluir",
+        "removeNo": "Cancelar",
+        "removedToast": "Grupo “{name}” excluído",
+        "undo": "Desfazer",
+        "removeGroup": "Excluir grupo",
+        "removeHint": "As sessões dele voltam para o respectivo espaço de trabalho ou para Sem categoria.",
+        "groupFallback": "Grupo",
+        "search": "Pesquisar sessões…",
+        "sectionPinned": "Fixadas",
+        "sectionRunning": "Em execução",
+        "sectionRecent": "Sessões recentes",
+        "waitingAnswer": "Esperando por resposta",
+        "sectionInbox": "Sem categoria",
+        "sectionWorkspaces": "Espaços de trabalho",
+        "noMatch": "Nenhuma sessão correspondente",
+        "peek": "Mais recente",
+        "guideNoGroups": "Ainda não há grupos",
+        "guideNewGroup": "Novo grupo",
+        "guideColorHint": "Arraste espaços de trabalho juntos para criar um grupo; depois escolha uma cor no 🎨 da linha",
+        "pinned": "Fixada",
+        "pin": "Fixar sessão",
+        "unpin": "Desafixar",
+        "archive": "Arquivar sessão",
+        "menu": "Mais ações",
+        "copyId": "Copiar ID da sessão",
+        "idCopied": "ID da sessão copiado",
+        "idCopyFailed": "Falha na cópia. Tente novamente.",
+        "autoChip": "Montado automaticamente por diretório",
+        "manualChip": "Movido manualmente de pai",
+        "detachedChip": "Desvinculado do diretório",
+        "restoreAuto": "Restaurar a montagem automática por diretório (limpa o pai manual)",
+        "derive": "Derivar",
+        "deriveOn": "Derivação por diretório: ativada (clique para desativar; todos os espaços de trabalho ficam no nível superior)",
+        "deriveOff": "Derivação por diretório: desativada (clique para ativar; os espaços de trabalho são montados sob seu diretório)",
+        "deriveLimited": "Derivação por diretório: ativada para {n} ramificações (clique para desativar todas)",
+        "deriveBranch": "Somente esta ramificação: apenas este espaço de trabalho participa da derivação por diretório",
+        "deriveBranchOn": "Somente esta ramificação: selecionada (clique novamente para removê-la da derivação)",
+        "deriveBranchOff": "Somente esta ramificação: não selecionada (clique para que apenas ela participe da derivação por diretório)",
+        "deriveBranchIdle": "Somente esta ramificação: a derivação está desativada globalmente, ative-a primeiro",
+        "color": "Definir cor",
+        "colorClear": "Restaurar a cor automática",
+        "expandMore": "Mostrar mais {n} sessões",
+        "justNow": "agora",
+        "open": "Abrir sessão",
+        "addWorkspace": "Adicionar espaço de trabalho",
+        "addFailed": "[nav-tree] Falha ao adicionar o espaço de trabalho:",
+        "renameFailed": "[nav-tree] Falha ao renomear o espaço de trabalho:",
+        "takeoverFailed": "[nav-tree] Falha ao assumir sidebar.workspaces; retornando à navegação nativa:",
+      },
     }
+    /** locale 服务缺席时的兜底：直接读 `zh`（与改造前同值）；apply 里换成 `ctx.locale.bind(NS)`。 */
+    let translate = function (key) {
+      return DICT.zh[key] === undefined ? key : DICT.zh[key]
+    }
+    /** 文案查表代理：`TEXT.key` 现查当前语言的翻译（未知键回落键名本身）。 */
+    const TEXT = new Proxy({}, {
+      get(target, key) {
+        return typeof key === 'string' ? translate(key) : undefined
+      },
+    })
 
     /*
      * 图标集：与已确认原型 `prototype/app.js:14-20` 的 SVG 逐条一致（同 viewBox、
@@ -527,7 +1135,7 @@ window.__ModuleLoader__.load({
     function relativeTime(updatedAt, now) {
       if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) return ''
       const seconds = Math.max(0, Math.round((now - updatedAt) / 1000))
-      if (seconds < 60) return '刚刚'
+      if (seconds < 60) return TEXT.justNow
       const minutes = Math.round(seconds / 60)
       if (minutes < 60) return minutes + 'm'
       const hours = Math.round(minutes / 60)
@@ -1249,6 +1857,82 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 第十一轮修（2026-12-15 真机回归）：DSH 的 Host Remote 是**一个命名空间一个独立服务** ——
+     * 服务键就是 `remote.desktopFiles`（`@deepseek-ai/dsh-api-gateway/client` 的
+     * `remoteServiceKey()` 拼出来），基座 `remote` 服务上**不挂**命名空间属性（该包源码写明
+     * "install traced `remote.<namespace>` services; no JavaScript Proxy"）。官方客户端插件
+     * （`dsh-client-ui-open-in-app`、`dsh-client-ui-file-actions`）一律靠
+     * `inject: [..., 'remote', 'remote.desktopFiles']` 取面。第十轮写的
+     * `ctx.get('remote').desktopFiles` 在真机**恒为 undefined** ⇒ 每次都误报
+     * 「当前环境不支持打开文件夹」（即便宿主是 DSH Desktop，`canOpen` 为 true）。
+     *
+     * 取面认两条路径（宁可多认一种形状，也不要再出一条假的不支持）：先读命名空间服务
+     * `get('remote.desktopFiles')`，再回落读基座属性 `remote.desktopFiles`。面本身可能缺
+     * `open`，一并挡掉，行内只认一个「有 open 的面」；读服务抛错（不在作用域）也算降级态。
+     */
+    function namespaceFace(source) {
+      const usable = (face) => (face !== null && face !== undefined && typeof face.open === 'function'
+        ? face
+        : undefined)
+      const read = (probe) => {
+        try { return usable(probe()) } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+          return undefined
+        }
+      }
+      const direct = read(() => (typeof source.get === 'function' ? source.get('remote.desktopFiles') : undefined))
+      if (direct !== undefined) return direct
+      const base = read(() => source.remote)
+      return usable(base === undefined ? undefined : base.desktopFiles)
+    }
+
+    /**
+     * 第十一轮修：apply 期建一个「面持有器」。`resolve()` 每次点击**现读**（命名空间可能在
+     * 插件激活之后才挂上，第十轮「apply 时取一次」的时序太脆），现读拿不到时用
+     * `ctx.inject(['remote.desktopFiles'])` 的回填值兜底（官方范式，服务出现即回调重跑）。
+     * 两条都拿不到 ⇒ 📂 点了如实提示「不支持」，整棵树照常可用。
+     */
+    function desktopFilesFace(ctx) {
+      const holder = { face: undefined }
+      if (ctx !== null && ctx !== undefined && typeof ctx.inject === 'function') {
+        try {
+          ctx.inject(['remote.desktopFiles'], (child) => { holder.face = namespaceFace(child) })
+        } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+        }
+      }
+      // 现读优先会每次点击都试一次 `get`（在作用域外会抛、打告警），故先用 `inject` 的回填面；
+      // 只有在没注入通道（无 `ctx.inject`）或回填为空时才现读。
+      return { resolve: () => holder.face ?? namespaceFace(ctx) }
+    }
+
+    /**
+     * 第十轮：一次「打开文件夹」请求的执行体。回执只有两档 ——
+     * `{ok:true}` / `{ok:false, reason:'unsupported' | 'failed'}`，由行内 toast 分文案。
+     * `desktopFiles.open` 是 Host 侧 `@Remote`，客户端拿到的是 **RemoteResult 信封**：
+     * 成功 `{ok:true, value:{opened:true}}`，失败 `{ok:false, error}`（见
+     * `dsh-client-ui-open-in-app/src/client/open-path.ts`：`ok = (await this.remote.desktopFiles.open(request)).ok`）。
+     * 第十轮直接读 `value.opened` ⇒ 信封上读不到 ⇒ 即便真打开成功也误报失败；故信封与
+     * 旧式直值**两代形状都认**。抛错（无桌面映射 / 被取消 / opener 失败）一律 `failed`，
+     * 绝不把异常冒进渲染，也绝不假装成功。
+     */
+    async function requestOpenFolder(face, path) {
+      if (face === undefined) return { ok: false, reason: 'unsupported' }
+      try {
+        const answer = await face.open({ path })
+        if (answer !== null && answer !== undefined && typeof answer === 'object') {
+          if (answer.ok === true) return { ok: true }
+          if (answer.ok === false) return { ok: false, reason: 'failed' }
+          if (answer.opened === true) return { ok: true }
+        }
+        return { ok: false, reason: 'failed' }
+      } catch (error) {
+        console.warn(TEXT.openFolderFailedLog, error)
+        return { ok: false, reason: 'failed' }
+      }
+    }
+
+    /**
      * §6 手动选色的取色板：5 个色相圆点 ＋「恢复自动配色」。挂在节点行内部（绝对定位），
      * 仍是 `.dnt-node-row` 的孩子，故 `nodeList` / `groupRows` / `byClass` 的既有口径不变
      * —— 取色板自己用 `.dnt-colors` / `.dnt-color` 两个类，不会混进会话行或动作按钮。
@@ -1321,6 +2005,19 @@ window.__ModuleLoader__.load({
       const peek = isCollapsed && sessions.length > 0 ? sessions[0] : undefined
       const editing = flat !== true && ui.editing !== null && ui.editing !== undefined && ui.editing.nodeId === node.id
       const toggle = () => { if (flat !== true) ui.toggle(node.id) }
+      /**
+       * 第十轮（§7.16）：只有**真落在某个目录上**的行才给 📂。
+       * 工作区行取注册表路径（`node.path`）；分组行取它绑定的工作区路径（`node.boundPath`）——
+       * 绑定失效（`boundMissing`）时不给，免得指到一个已删目录；平铺视图没有节点行，也不给。
+       * 「未归类」（inbox）这类没有实体目录的行自然没有这一颗。
+       */
+      const folderPath = flat === true
+        ? undefined
+        : node.type === 'workspace'
+          ? (typeof node.path === 'string' && node.path.length > 0 ? node.path : undefined)
+          : node.type === 'group' && node.boundMissing !== true && typeof node.boundPath === 'string' && node.boundPath.length > 0
+            ? node.boundPath
+            : undefined
       const icon = node.type === 'workspace' ? ICON.ws() : node.type === 'group' ? ICON.group() : ICON.inbox()
       /**
        * §7.1 的状态 chip（只给工作区节点）。按钮 = 点一下回到目录推导
@@ -1435,6 +2132,11 @@ window.__ModuleLoader__.load({
           actions.push(actionButton('bind-ws', '📁',
             bound ? (TEXT.bindChange + '（' + (node.boundPath || TEXT.bindNoPath) + '）') : TEXT.bindFirst,
             () => { ui.bindWorkspace(node) }, bound ? 'is-on' : undefined))
+        }
+        // 第十轮：📂 打开工作区文件夹（只有真有实体目录的行才有这一颗）。
+        if (folderPath !== undefined) {
+          actions.push(actionButton('open-folder', '📂', TEXT.openFolder + '（' + folderPath + '）',
+            () => { ui.openFolder(folderPath) }))
         }
         actions.push(actionButton('add-group', '＋', node.inbox === true ? TEXT.newGroup : TEXT.newSubgroup, () => { ui.addGroup(node) }))
         if (node.inbox !== true) actions.push(actionButton('rename', '✎', TEXT.rename, () => { ui.beginRename(node) }))
@@ -1897,7 +2599,7 @@ window.__ModuleLoader__.load({
      * startSession / renameWorkspace).
      */
     function NavTreeBrowser(props) {
-      const { wide, expandSidebar, useWorkspaces, useSessions, useSessionStatus, useSectionScroller, open, addWorkspace, startSession, renameWorkspace, renameSession, renderSlot, archiveSession, pinSession, unpinSession, pickDirectory, createWorkspace, createGroupSession } = props
+      const { wide, expandSidebar, useWorkspaces, useSessions, useSessionStatus, useSectionScroller, open, addWorkspace, startSession, renameWorkspace, renameSession, renderSlot, archiveSession, pinSession, unpinSession, pickDirectory, createWorkspace, createGroupSession, openFolder: openFolderInDesktop } = props
       const [view, setView] = React.useState('tree')
       const [collapsed, setCollapsed] = React.useState(() => ({}))
       // P1-b 第一项：每个节点「展开其余」的水位（Infinity = 全放）。
@@ -2210,11 +2912,11 @@ window.__ModuleLoader__.load({
           console.warn(TEXT.sessionRenameFailed, error)
           setToast(TEXT.sessionRenameFailedToast)
         }
-        if (typeof renameSession !== 'function') { fail('注入面缺 renameSession'); return }
+        if (typeof renameSession !== 'function') { fail('the injected face has no renameSession'); return }
         try {
           const call = renameSession(sessionId, title)
           if (call !== undefined && call !== null && typeof call.then === 'function') {
-            call.then((succeeded) => { if (succeeded !== true) fail('改名没有落到 Host') }, fail)
+            call.then((succeeded) => { if (succeeded !== true) fail('the rename never reached the Host') }, fail)
           }
         } catch (error) {
           fail(error)
@@ -2223,6 +2925,31 @@ window.__ModuleLoader__.load({
 
       /** 进入 / 退出删除确认态（点 🗑 只到这一步，真正删除在 `removeGroup`）。 */
       const askRemove = React.useCallback((nodeId) => { setConfirmRemove(nodeId) }, [])
+
+      /**
+       * 第十轮（§7.16）：行尾 📂「打开工作区文件夹」。请求交给 Host 的原生桌面面执行，
+       * 这里只管回执：成功不打扰（资源管理器自己会弹出来），不支持/失败给一次性提示。
+       * 注入面缺失（服务不在或被降级）时同步失败，也要有提示，不能点了没动静。
+       */
+      const openWorkspaceFolder = React.useCallback((path) => {
+        let pending
+        try {
+          pending = openFolderInDesktop(path)
+        } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+          setToast(TEXT.openFolderFailed)
+          return
+        }
+        Promise.resolve(pending).then((result) => {
+          if (result !== null && result !== undefined && result.ok === true) return
+          setToast(result !== null && result !== undefined && result.reason === 'unsupported'
+            ? TEXT.openFolderUnsupported
+            : TEXT.openFolderFailed)
+        }, (error) => {
+          console.warn(TEXT.openFolderFailedLog, error)
+          setToast(TEXT.openFolderFailed)
+        })
+      }, [openFolderInDesktop])
       const cancelRemove = React.useCallback(() => { setConfirmRemove(null) }, [])
 
       /**
@@ -2417,16 +3144,16 @@ window.__ModuleLoader__.load({
        */
       const callSessionAction = React.useCallback((name, fn, sessionId) => {
         if (typeof fn !== 'function') {
-          console.warn('[nav-tree] 会话动作不可用（接管后注入面缺该项）：' + name)
+          console.warn('[nav-tree] session action unavailable (the injected face lacks it after takeover): ' + name)
           return
         }
         try {
           const result = fn(sessionId)
           if (result !== undefined && result !== null && typeof result.catch === 'function') {
-            result.catch((error) => { console.warn('[nav-tree] ' + name + ' 失败：', error) })
+          result.catch((error) => { console.warn('[nav-tree] ' + name + ' failed:', error) })
           }
         } catch (error) {
-          console.warn('[nav-tree] ' + name + ' 失败：', error)
+          console.warn('[nav-tree] ' + name + ' failed:', error)
         }
       }, [])
       const pin = React.useCallback((sessionId) => { callSessionAction('pinSession', pinSession, sessionId) }, [callSessionAction, pinSession])
@@ -2539,6 +3266,8 @@ window.__ModuleLoader__.load({
         derive, toggleDeriveBranch,
         // 会话行内动作（原生 WC 的置顶/归档/菜单随接管下线，这里由注入面重新接上）。
         pin, unpin, archive, openMenu, copyId,
+        // 第十轮：节点行尾 📂（打开工作区文件夹）。
+        openFolder: openWorkspaceFolder,
         // 会话重命名（行内输入框）与删除分组的两步确认＋撤销。
         sessionEdit, beginSessionRename, cancelSessionRename, setSessionDraft, commitSessionRename,
         confirmRemove, askRemove, cancelRemove,
@@ -2650,6 +3379,25 @@ window.__ModuleLoader__.load({
 
     function apply(ctx) {
       /**
+       * 第十一轮（多语言）：注册本插件的 8 语词典（owned effect），并把文案代理绑到
+       * locale 服务。注册会推进 locale revision ⇒ 已挂载的座位立刻重渲染并读到新语言；
+       * 服务缺席时保持 `zh` 兜底，界面不退化（§8 降级口径）。
+       */
+      if (ctx.locale !== undefined && typeof ctx.locale.register === 'function') {
+        const registerDictionaries = () => ctx.locale.register(NS, DICT)
+        if (typeof ctx.effect === 'function') ctx.effect(registerDictionaries, 'nav-tree: dictionaries')
+        else registerDictionaries()
+        const bound = ctx.locale.bind(NS)
+        if (typeof bound === 'function') translate = bound
+      }
+      /**
+       * 第十轮（§7.16）：Host 的原生桌面面（可能缺）。第十一轮修成「面持有器」：
+       * 取面推迟到**每次点击现读**（＋ `ctx.inject(['remote.desktopFiles'])` 回填兜底），
+       * 插件先于命名空间服务挂载也不会永久落空。行内 📂 只发请求 —— 与 §8 的降级口径一致：
+       * 服务不在也能用整棵树，只是打开文件夹点了给提示。
+       */
+      const desktop = desktopFilesFace(ctx)
+      /**
        * 「添加工作区」：选目录 → 交给 Workspace Controller 建工作区。
        * 只建不自动打开（原生那一步是否顺带开会话未核实，这里选择保守行为）。
        * 两条异步路径各自兜异常，绝不因为一次失败把整个座位搞崩。
@@ -2676,7 +3424,7 @@ window.__ModuleLoader__.load({
        */
       const renameWorkspace = (workspaceId, title) => {
         if (ctx.workspaces === undefined || typeof ctx.workspaces.rename !== 'function') {
-          console.warn(TEXT.renameFailed, 'ctx.workspaces.rename 不可用')
+          console.warn(TEXT.renameFailed, 'ctx.workspaces.rename unavailable')
           return
         }
         try {
@@ -2697,7 +3445,7 @@ window.__ModuleLoader__.load({
        */
       const renameSession = (sessionId, title) => {
         if (ctx.sessions === undefined || typeof ctx.sessions.using !== 'function') {
-          console.warn(TEXT.sessionRenameFailed, 'ctx.sessions.using 不可用')
+          console.warn(TEXT.sessionRenameFailed, 'ctx.sessions.using unavailable')
           return Promise.resolve(false)
         }
         try {
@@ -2737,6 +3485,8 @@ window.__ModuleLoader__.load({
       const registration = () => {
         const options = {
           name: 'sidebar.workspaces',
+          // 第十一轮：声明文案命名空间 ⇒ 框架注入 `t` 并在语言切换时重渲染本座位。
+          locale: NS,
           // P1-a 复核实证（2026-12-09，inspect 实测）：single 座位 priority **数值越小越赢**，
           // WC 是 0；**不给 priority（同为 0）时本插件根本不落地** —— 登记表里连 inactive
           // 的影子都没有，页面看到的仍是原生导航。必须显式更小才能接管，故固定 -1。
@@ -2761,12 +3511,15 @@ window.__ModuleLoader__.load({
             pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
             createWorkspace: (path) => ctx.workspaces.create({ path }),
             createGroupSession: (workspaceId) => ctx.sessions.create({ workspaceId }),
+            // 第十轮：行尾 📂「打开工作区文件夹」。走 Host 的原生桌面面
+            //（`desktopFiles.open`），不可用/失败都如实返回回执，由行内 toast 分文案。
+            openFolder: (path) => requestOpenFolder(desktop.resolve(), path),
           }),
         }
         try {
           return ctx.slots.register({ ...options, children: CHILDREN }, NavTreeBrowser)
         } catch (error) {
-          console.warn('[nav-tree] 行内子座位声明被拒，回落为不含 children 的注册：', error)
+          console.warn('[nav-tree] session row child seats were refused; falling back to a registration without children:', error)
           return ctx.slots.register(options, NavTreeBrowser)
         }
       }
@@ -2782,7 +3535,8 @@ window.__ModuleLoader__.load({
       name: '@saxonzeng/dsh-nav-tree',
       // `sessions` 是会话行改名的依赖（`sessions.using(...).session.rename()`）；它在
       // 客户端是常驻服务（原生 WC 用同一份），缺失时插件不激活而不是半死不活。
-      inject: ['slots', 'uiWorkspace', 'workspaces', 'sessions'],
+      // `locale` 是第十一轮多语言的硬依赖（DSH Web 端常驻的客户端 locale 服务）。
+      inject: ['slots', 'uiWorkspace', 'workspaces', 'sessions', 'locale'],
       apply,
     }
   },

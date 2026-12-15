@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Arborescence de navigation latérale · Gestion des sessions",
+    "description": "Remplace la liste plate des espaces de travail et des sessions de la barre latérale par une arborescence repliable, groupable et interrogeable, et ajoute la gestion des sessions dans la barre latérale : renommer, archiver, épingler et ouvrir le dossier de l’espace de travail. Zéro dépendance, sans étape de build.",
+    "detail": "docs/DETAIL.fr.md"
+  }
+}
