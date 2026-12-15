@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Sidebar navigation tree · Session manager",
+    "description": "Replaces the sidebar's flat workspace and session list with a collapsible, groupable, draggable, searchable navigation tree, and adds sidebar session management: rename, archive, pin, and open the workspace folder. Zero dependencies, no build step.",
+    "detail": "docs/DETAIL.md"
+  }
+}

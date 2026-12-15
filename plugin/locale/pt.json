@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Árvore de navegação na barra lateral · Gerenciador de sessões",
+    "description": "Substitui a lista plana de espaços de trabalho e sessões da barra lateral por uma árvore de navegação recolhível, agrupável, arrastável e pesquisável, e adiciona o gerenciamento de sessões na barra lateral: renomear, arquivar, fixar e abrir a pasta do espaço de trabalho. Zero dependências, sem etapa de compilação.",
+    "detail": "docs/DETAIL.pt.md"
+  }
+}

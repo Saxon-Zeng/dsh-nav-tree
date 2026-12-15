@@ -1,6 +1,10 @@
-# dsh-nav-tree — DSH 侧栏导航树
+# dsh-nav-tree — DSH 侧栏导航树 ＋ 侧栏会话管理
 
-把 DeepSeek Harness（DSH）左栏浏览区原生那条「工作区 + 会话」平铺列表，替换成一棵**可折叠、可分组、可拖拽、可搜索**的导航树。
+**中文** | [English](README.en.md) — Sidebar navigation tree and session manager for DSH
+
+把 DeepSeek Harness（DSH）左栏浏览区原生那条「工作区 + 会话」平铺列表，替换成一棵**可折叠、可分组、可拖拽、可搜索**的导航树，并补齐**侧栏会话管理**：会话重命名、归档、置顶、复制 Session ID、打开工作区文件夹。
+
+> 搜索关键词：DSH 侧栏导航树 · 侧栏会话管理 · sidebar navigation tree · sidebar session management · session manager · workspace tree · 折叠 / 分组 / 拖拽 / 搜索 / 多语言（中文 · English · 日本語 · Español · Français · Deutsch · Русский · Português）。
 
 这是一个 DSH 的 UI 插件（Host 半 + 浏览器半两片），**零 npm 依赖、无构建步骤**：仓库里的 JS 源码就是产物，clone 下来就能装。
 
@@ -18,9 +22,11 @@
 | 排序 | 置顶优先 + `updatedAt` 倒序（完全按时间，新建会话直接落第 1 位） |
 | 色标 | 分组 / 工作区可手动选色，随状态落盘 |
 | 会话行内动作 | 归档、置顶、重命名、复制会话 ID、`⋯` 菜单 |
+| 打开工作区文件夹 | 工作区行、以及已绑定工作区的分组行，行尾悬停出 📂：点一下在系统资源管理器打开该目录（走 DSH 自带 `desktopFiles`，零落盘、不改会话属性；没有实体目录的行不出现该入口） |
 | 顶部聚合三块 | 「正在运行」→「近期会话」（24h 窗口，最多 5 条）→「置顶」，均跨工作区聚合、可折叠；运行 / 近期块按状态实时进出，不改会话属性，点击进入原会话 |
 | 目录推导 | 工作区按目录前缀自动挂载成父子（行尾 chip 标注「按目录自动挂载」）；有全局开关可关 |
 | 状态落盘 | 折叠状态、视图模式、分组与归属、颜色、推导开关随 Host 存储持久化（跨刷新、跨重启） |
+| 多语言 | 界面文案与插件卡片元数据都走 DSH 客户端 locale 服务，随「设置 → 通用 → 语言」即时切换：中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português（六门外语为初稿译文） |
 | 纯增量 | **不写**工作台数据文件，**不改**DSH 自带的工作区 / 会话注册表；禁用插件只丢展示状态，原生导航照旧 |
 
 ---
@@ -125,10 +131,19 @@ node scripts/install.mjs --uninstall
 ## 目录结构
 
 ```
-plugin/      插件包本体（package.json / index.js / client.js / cordis.patch.yml）
-scripts/     install.mjs 一键安装脚本
-README.md    本文件
-LICENSE      MIT
+plugin/                插件包本体
+  package.json         清单（含 description / keywords / icon / engines.dsh）
+  index.js             Host 半：nav_tree 存储域 + /api/nav-tree/state
+  client.js            浏览器半：接管 sidebar.workspaces 的导航树（界面文案的 8 语字典也在其中）
+  cordis.patch.yml     bundle 补丁（一行 insert）
+  locale/*.json        插件卡片元数据（title / description / detail），8 种语言
+  docs/DETAIL*.md      插件详情页（每种语言一份，正文只有一张图）
+  docs/preview.svg     详情页配图（无文字，8 语共用）
+  icon.svg             插件图标
+scripts/install.mjs    一键安装脚本
+README.md              本文件（中文）
+README.en.md           英文 README
+LICENSE                MIT
 ```
 
 > 开发资料（方案文档 `docs/`、可点击原型 `prototype/`、校验脚本 `tools/`、临时产物 `tmp/`、历史备份 `*.bak`）**不随仓库发布**，已在 `.gitignore` 中排除。
@@ -139,7 +154,7 @@ LICENSE      MIT
 
 - 插件占用的是 `sidebar.workspaces` 座位（`replaceRisk: shadows-shipped-ui`），会**遮蔽 DSH 自带的工作区浏览组件**。DSH 升级若改动该座位契约，可能需要适配；升级后若左栏异常，按上面的卸载步骤即可恢复原生导航。
 - 目前只在 **DSH Desktop（Windows + Node ≥22）** 上实测；其他形态未验证。
-- 版本 `0.1.0`，仍在迭代：新增功能以「只改 `client.js`」为主，Host 半改动较少。
+- 版本 `0.2.0`（本版加入多语言与插件元数据），仍在迭代：新增功能以「只改 `client.js`」为主，Host 半改动较少。
 
 ---
 
