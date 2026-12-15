@@ -123,6 +123,12 @@ window.__ModuleLoader__.load({
       bindChange: '更换该分组的工作区',
       newSessionInGroup: '在该分组的工作区新建会话',
       newSessionFailed: '新建会话失败，请重试',
+      // 第十轮（§7.16）：行尾 📂「打开工作区文件夹」。真正的 opener 在 Host 侧
+      //（`desktopFiles.open` → Explorer / Finder），客户端只发请求并把回执翻成提示。
+      openFolder: '打开工作区文件夹',
+      openFolderUnsupported: '当前环境不支持打开文件夹',
+      openFolderFailed: '打开文件夹失败，请重试',
+      openFolderFailedLog: '[nav-tree] 打开工作区文件夹失败：',
       rename: '重命名',
       // 会话重命名：菜单项文案与原生 zh 词典 `rename` 逐字一致（「重命名」）；
       // 行内输入框的 aria-label 用「重命名会话」，方便与节点改名区分。
@@ -187,6 +193,8 @@ window.__ModuleLoader__.load({
       colorClear: '恢复自动配色',
       // 与原生 zh 词典 `sessions.expand: '展开其余 {n} 个会话'` 逐字一致。
       expandMore: '展开其余 {n} 个会话',
+      // 相对时间的「刚发生」档（`relativeTime`）；其余档是 `Nm/Nh/Nd/Nmo` 短单位，两语一致。
+      justNow: '刚刚',
       open: '打开会话',
       addWorkspace: '添加工作区',
       addFailed: '[nav-tree] 添加工作区失败：',
@@ -1249,6 +1257,44 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 第十轮（§7.16）：取 Host 的原生桌面面（`ctx.get('remote').desktopFiles`）。
+     * 用 `ctx.get` 而不是直接读 `ctx.remote`：Cordis 里读一个未注册的服务会抛，
+     * 而这里「服务不在」是**允许的降级态**（按钮点了如实提示不支持，插件照常激活）。
+     * 面本身可能缺 `open`，一并挡掉，行内只认一个「有 open 的面」。
+     */
+    function remoteDesktop(ctx) {
+      try {
+        if (ctx === null || ctx === undefined || typeof ctx.get !== 'function') return undefined
+        const remote = ctx.get('remote')
+        if (remote === null || remote === undefined) return undefined
+        const face = remote.desktopFiles
+        return face !== null && face !== undefined && typeof face.open === 'function' ? face : undefined
+      } catch (error) {
+        console.warn(TEXT.openFolderFailedLog, error)
+        return undefined
+      }
+    }
+
+    /**
+     * 第十轮：一次「打开文件夹」请求的执行体。回执只有两档 ——
+     * `{ok:true}` / `{ok:false, reason:'unsupported' | 'failed'}`，由行内 toast 分文案。
+     * `desktopFiles.open` 是 Host 侧 `@Remote`，成功返回 `{opened:true}`；抛错
+     *（无桌面映射 / 被取消 / opener 失败）一律落成 `failed`，绝不把异常冒进渲染。
+     */
+    async function requestOpenFolder(face, path) {
+      if (face === undefined) return { ok: false, reason: 'unsupported' }
+      try {
+        const value = await face.open({ path })
+        return value !== null && value !== undefined && value.opened === true
+          ? { ok: true }
+          : { ok: false, reason: 'failed' }
+      } catch (error) {
+        console.warn(TEXT.openFolderFailedLog, error)
+        return { ok: false, reason: 'failed' }
+      }
+    }
+
+    /**
      * §6 手动选色的取色板：5 个色相圆点 ＋「恢复自动配色」。挂在节点行内部（绝对定位），
      * 仍是 `.dnt-node-row` 的孩子，故 `nodeList` / `groupRows` / `byClass` 的既有口径不变
      * —— 取色板自己用 `.dnt-colors` / `.dnt-color` 两个类，不会混进会话行或动作按钮。
@@ -1321,6 +1367,19 @@ window.__ModuleLoader__.load({
       const peek = isCollapsed && sessions.length > 0 ? sessions[0] : undefined
       const editing = flat !== true && ui.editing !== null && ui.editing !== undefined && ui.editing.nodeId === node.id
       const toggle = () => { if (flat !== true) ui.toggle(node.id) }
+      /**
+       * 第十轮（§7.16）：只有**真落在某个目录上**的行才给 📂。
+       * 工作区行取注册表路径（`node.path`）；分组行取它绑定的工作区路径（`node.boundPath`）——
+       * 绑定失效（`boundMissing`）时不给，免得指到一个已删目录；平铺视图没有节点行，也不给。
+       * 「未归类」（inbox）这类没有实体目录的行自然没有这一颗。
+       */
+      const folderPath = flat === true
+        ? undefined
+        : node.type === 'workspace'
+          ? (typeof node.path === 'string' && node.path.length > 0 ? node.path : undefined)
+          : node.type === 'group' && node.boundMissing !== true && typeof node.boundPath === 'string' && node.boundPath.length > 0
+            ? node.boundPath
+            : undefined
       const icon = node.type === 'workspace' ? ICON.ws() : node.type === 'group' ? ICON.group() : ICON.inbox()
       /**
        * §7.1 的状态 chip（只给工作区节点）。按钮 = 点一下回到目录推导
@@ -1435,6 +1494,11 @@ window.__ModuleLoader__.load({
           actions.push(actionButton('bind-ws', '📁',
             bound ? (TEXT.bindChange + '（' + (node.boundPath || TEXT.bindNoPath) + '）') : TEXT.bindFirst,
             () => { ui.bindWorkspace(node) }, bound ? 'is-on' : undefined))
+        }
+        // 第十轮：📂 打开工作区文件夹（只有真有实体目录的行才有这一颗）。
+        if (folderPath !== undefined) {
+          actions.push(actionButton('open-folder', '📂', TEXT.openFolder + '（' + folderPath + '）',
+            () => { ui.openFolder(folderPath) }))
         }
         actions.push(actionButton('add-group', '＋', node.inbox === true ? TEXT.newGroup : TEXT.newSubgroup, () => { ui.addGroup(node) }))
         if (node.inbox !== true) actions.push(actionButton('rename', '✎', TEXT.rename, () => { ui.beginRename(node) }))
@@ -1897,7 +1961,7 @@ window.__ModuleLoader__.load({
      * startSession / renameWorkspace).
      */
     function NavTreeBrowser(props) {
-      const { wide, expandSidebar, useWorkspaces, useSessions, useSessionStatus, useSectionScroller, open, addWorkspace, startSession, renameWorkspace, renameSession, renderSlot, archiveSession, pinSession, unpinSession, pickDirectory, createWorkspace, createGroupSession } = props
+      const { wide, expandSidebar, useWorkspaces, useSessions, useSessionStatus, useSectionScroller, open, addWorkspace, startSession, renameWorkspace, renameSession, renderSlot, archiveSession, pinSession, unpinSession, pickDirectory, createWorkspace, createGroupSession, openFolder: openFolderInDesktop } = props
       const [view, setView] = React.useState('tree')
       const [collapsed, setCollapsed] = React.useState(() => ({}))
       // P1-b 第一项：每个节点「展开其余」的水位（Infinity = 全放）。
@@ -2223,6 +2287,31 @@ window.__ModuleLoader__.load({
 
       /** 进入 / 退出删除确认态（点 🗑 只到这一步，真正删除在 `removeGroup`）。 */
       const askRemove = React.useCallback((nodeId) => { setConfirmRemove(nodeId) }, [])
+
+      /**
+       * 第十轮（§7.16）：行尾 📂「打开工作区文件夹」。请求交给 Host 的原生桌面面执行，
+       * 这里只管回执：成功不打扰（资源管理器自己会弹出来），不支持/失败给一次性提示。
+       * 注入面缺失（服务不在或被降级）时同步失败，也要有提示，不能点了没动静。
+       */
+      const openWorkspaceFolder = React.useCallback((path) => {
+        let pending
+        try {
+          pending = openFolderInDesktop(path)
+        } catch (error) {
+          console.warn(TEXT.openFolderFailedLog, error)
+          setToast(TEXT.openFolderFailed)
+          return
+        }
+        Promise.resolve(pending).then((result) => {
+          if (result !== null && result !== undefined && result.ok === true) return
+          setToast(result !== null && result !== undefined && result.reason === 'unsupported'
+            ? TEXT.openFolderUnsupported
+            : TEXT.openFolderFailed)
+        }, (error) => {
+          console.warn(TEXT.openFolderFailedLog, error)
+          setToast(TEXT.openFolderFailed)
+        })
+      }, [openFolderInDesktop])
       const cancelRemove = React.useCallback(() => { setConfirmRemove(null) }, [])
 
       /**
@@ -2539,6 +2628,8 @@ window.__ModuleLoader__.load({
         derive, toggleDeriveBranch,
         // 会话行内动作（原生 WC 的置顶/归档/菜单随接管下线，这里由注入面重新接上）。
         pin, unpin, archive, openMenu, copyId,
+        // 第十轮：节点行尾 📂（打开工作区文件夹）。
+        openFolder: openWorkspaceFolder,
         // 会话重命名（行内输入框）与删除分组的两步确认＋撤销。
         sessionEdit, beginSessionRename, cancelSessionRename, setSessionDraft, commitSessionRename,
         confirmRemove, askRemove, cancelRemove,
@@ -2649,6 +2740,11 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      /**
+       * 第十轮（§7.16）：Host 的原生桌面面（可能缺）。在 apply 时取一次，
+       * 行内 📂 只发请求 —— 与 §8 的降级口径一致：服务不在也能用整棵树，只是打开文件夹点了给提示。
+       */
+      const desktop = remoteDesktop(ctx)
       /**
        * 「添加工作区」：选目录 → 交给 Workspace Controller 建工作区。
        * 只建不自动打开（原生那一步是否顺带开会话未核实，这里选择保守行为）。
@@ -2761,6 +2857,9 @@ window.__ModuleLoader__.load({
             pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
             createWorkspace: (path) => ctx.workspaces.create({ path }),
             createGroupSession: (workspaceId) => ctx.sessions.create({ workspaceId }),
+            // 第十轮：行尾 📂「打开工作区文件夹」。走 Host 的原生桌面面
+            //（`desktopFiles.open`），不可用/失败都如实返回回执，由行内 toast 分文案。
+            openFolder: (path) => requestOpenFolder(desktop, path),
           }),
         }
         try {
