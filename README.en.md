@@ -24,7 +24,7 @@ It is a DSH UI plugin (one Host half and one browser half) with **zero npm depen
 | Session row actions | Archive, pin, rename, copy the session ID, and a `⋯` menu |
 | Open workspace folder | Hovering a workspace row, or a group row bound to a workspace, reveals 📂: click to open that directory in the system file manager (through DSH's own `desktopFiles`; nothing is written, no session attribute changes; rows without a real directory show no entry) |
 | Top aggregate sections | "Running" → "Recent sessions" (a 24-hour window, at most 5) → "Pinned", all aggregated across workspaces and collapsible; the running and recent sections follow live state without touching session attributes, and clicking a row enters that session |
-| Directory derivation | Workspaces whose paths nest are mounted as parent and child automatically (a row chip marks "Auto-mounted by directory"); a global switch turns it off |
+| Directory derivation | Workspaces whose paths nest are mounted as parent and child automatically (the nesting itself is the label — no row chip); a global switch turns it off |
 | Persisted state | Collapse state, view mode, groups and placements, colors, and the derivation switch persist in Host storage across reloads and restarts |
 | Internationalization | UI copy and plugin card metadata go through the DSH client locale service and follow **Settings → General → Language** immediately: 中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português (the six non-baseline translations are first drafts) |
 | Purely additive | Writes **no** workbench data file and **does not modify** DSH's own workspace or session registry; disabling the plugin loses only presentation state, and the native navigation stays intact |

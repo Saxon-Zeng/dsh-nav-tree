@@ -166,7 +166,6 @@ window.__ModuleLoader__.load({
         "copyId": "复制 Session ID",
         "idCopied": "Session ID 已复制",
         "idCopyFailed": "复制失败，请重试",
-        "autoChip": "按目录自动挂载",
         "manualChip": "手动改挂",
         "detachedChip": "已脱离目录",
         "restoreAuto": "恢复按目录自动挂载（清除手动改挂）",
@@ -252,7 +251,6 @@ window.__ModuleLoader__.load({
         "copyId": "Copy session ID",
         "idCopied": "Session ID copied",
         "idCopyFailed": "Copying failed. Try again.",
-        "autoChip": "Auto-mounted by directory",
         "manualChip": "Manually re-parented",
         "detachedChip": "Detached from directory",
         "restoreAuto": "Restore directory auto-mounting (clears the manual parent)",
@@ -338,7 +336,6 @@ window.__ModuleLoader__.load({
         "copyId": "セッションIDをコピー",
         "idCopied": "セッションIDをコピーしました",
         "idCopyFailed": "コピーに失敗しました。もう一度お試しください。",
-        "autoChip": "ディレクトリで自動マウント",
         "manualChip": "手動で付け替え",
         "detachedChip": "ディレクトリから分離",
         "restoreAuto": "ディレクトリの自動マウントに戻す（手動の親を解除）",
@@ -424,7 +421,6 @@ window.__ModuleLoader__.load({
         "copyId": "Copiar ID de sesión",
         "idCopied": "ID de sesión copiada",
         "idCopyFailed": "La copia falló. Intentar otra vez.",
-        "autoChip": "Montado automáticamente por directorio",
         "manualChip": "Reasignado manualmente",
         "detachedChip": "Separado del directorio",
         "restoreAuto": "Restaurar el montaje automático por directorio (borra el padre manual)",
@@ -510,7 +506,6 @@ window.__ModuleLoader__.load({
         "copyId": "Copier l’ID de session",
         "idCopied": "ID de session copié",
         "idCopyFailed": "La copie a échoué. Réessayez.",
-        "autoChip": "Monté automatiquement par dossier",
         "manualChip": "Rattaché manuellement",
         "detachedChip": "Détaché du dossier",
         "restoreAuto": "Rétablir le montage automatique par dossier (efface le parent manuel)",
@@ -596,7 +591,6 @@ window.__ModuleLoader__.load({
         "copyId": "Sitzungs-ID kopieren",
         "idCopied": "Sitzungs-ID kopiert",
         "idCopyFailed": "Der Kopiervorgang ist fehlgeschlagen. Versuchen Sie es erneut.",
-        "autoChip": "Automatisch nach Verzeichnis eingehängt",
         "manualChip": "Manuell umgehängt",
         "detachedChip": "Vom Verzeichnis getrennt",
         "restoreAuto": "Automatisches Einhängen nach Verzeichnis wiederherstellen (manuelles übergeordnetes Element löschen)",
@@ -682,7 +676,6 @@ window.__ModuleLoader__.load({
         "copyId": "Копировать идентификатор сеанса",
         "idCopied": "Идентификатор сеанса скопирован",
         "idCopyFailed": "Не удалось скопировать. Повторите попытку.",
-        "autoChip": "Автомонтирование по каталогу",
         "manualChip": "Ручное перемещение",
         "detachedChip": "Отсоединено от каталога",
         "restoreAuto": "Вернуть автомонтирование по каталогу (снять ручное перемещение)",
@@ -768,7 +761,6 @@ window.__ModuleLoader__.load({
         "copyId": "Copiar ID da sessão",
         "idCopied": "ID da sessão copiado",
         "idCopyFailed": "Falha na cópia. Tente novamente.",
-        "autoChip": "Montado automaticamente por diretório",
         "manualChip": "Movido manualmente de pai",
         "detachedChip": "Desvinculado do diretório",
         "restoreAuto": "Restaurar a montagem automática por diretório (limpa o pai manual)",
@@ -974,7 +966,8 @@ window.__ModuleLoader__.load({
 .dnt-chip.is-path{display:inline-block;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:1px;vertical-align:middle}
 .dnt-chip.is-wait{border-color:currentColor;color:var(--dsw-alias-brand-primary);font-weight:500}
 .dnt-chip.is-manual:hover{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}
-.dnt-node-row:hover .dnt-chip{display:none}
+/* 名字优先：hover 只藏「静态」chip；可点的「手动改挂 / 已脱离目录」必须留下（否则鼠标一碰就消失、点不到）。 */
+.dnt-node-row:hover .dnt-chip:not(.is-manual){display:none}
 /* 一次性提示（复制成功/失败），与原生 toast.sessionIdCopied 同口径 */
 .dnt-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:6px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.16)}
 /* 删除分组的两步确认条（点 🗑 后出现，确认才真删；删除后另有「撤销」提示） */
@@ -2020,9 +2013,11 @@ window.__ModuleLoader__.load({
             : undefined
       const icon = node.type === 'workspace' ? ICON.ws() : node.type === 'group' ? ICON.group() : ICON.inbox()
       /**
-       * §7.1 的状态 chip（只给工作区节点）。按钮 = 点一下回到目录推导
-       * （`wsOverride` 清掉，没有目录父就留在根）；`span` = 纯说明，没有可点的东西。
-       * 三种状态：手动改挂（覆盖到别处）／已脱离目录（`__root__` 强制留根）／按目录自动挂载。
+       * §7.1 的状态 chip（只给工作区节点）：**只在被手工干预过**时才出现 ——
+       * 手动改挂（覆盖到别处）／已脱离目录（`__root__` 强制留根）；两者都是按钮，
+       * 点一下回到目录推导（`wsOverride` 清掉，没有目录父就留在根）。
+       * 「按目录自动挂载」这一态**不再出 chip**（2026-12-19 用户要求：这颗提示语挤占
+       * 工作区/分组名称；自动挂载本就由缩进表达）。因此 chip 只剩按钮、没有纯说明的 `span`。
        */
       const restoreChip = (label) => h('button', {
         key: 'chip', type: 'button', className: 'dnt-chip is-manual',
@@ -2038,9 +2033,8 @@ window.__ModuleLoader__.load({
           ? restoreChip(TEXT.manualChip)
           : node.detached === true && node.autoParentId !== null && node.autoParentId !== undefined
             ? restoreChip(TEXT.detachedChip)
-            : node.autoParentId !== null && node.autoParentId !== undefined && node.parentId === node.autoParentId
-              ? h('span', { key: 'chip', className: 'dnt-chip' }, TEXT.autoChip)
-              : null
+            // 「按目录自动挂载」不给 chip（缩进已经说明它在谁下面），到此即为「无 chip」。
+            : null
       const head = h('div', {
         key: node.id + ':head',
         className: 'dnt-nodehead' + (ui.draggingNode === node.id ? ' is-dragging' : ''),
