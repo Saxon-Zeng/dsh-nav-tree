@@ -959,7 +959,7 @@ window.__ModuleLoader__.load({
 .dnt-menu button{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);font-size:12.5px;text-align:left;cursor:pointer}
 .dnt-menu button:hover{background:var(--dsw-alias-bg-layer-1)}
 .dnt-menu-ico{display:inline-flex;align-items:center;justify-content:center;width:14px;color:var(--dsw-alias-label-secondary)}
-/* §7.1 目录推导的两枚 chip：自动挂载（只读）/ 手动改挂（点一下恢复自动） */
+/* §7.1 目录推导的状态 chip：只剩可点的「手动改挂 / 已脱离目录」（点一下恢复目录自动挂载） */
 .dnt-chip{flex:none;margin-left:6px;padding:0 6px;height:15px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);font-size:9.5px;line-height:1;white-space:nowrap}
 .dnt-chip.is-manual{cursor:pointer}
 /* 第七轮：运行行的完整层级路径 chip（长名截断、hover 出全名）与「等待回答」标记 */
@@ -1307,10 +1307,10 @@ window.__ModuleLoader__.load({
       //    （P2「IM 成员工作区自动挂到 IM 下」）；两者都没有才留根 —— 与 §6 placement
       //    「指向已消失的节点时回落」同一口径，绝不因为一条脏覆盖就把工作区永久钉在根上。
       //    `autoParentId` 存的是**推导结果本身**（不受手工覆盖影响）：chip 靠它区分
-      //    「按目录自动挂载」／「手动改挂」／「已脱离目录」三种状态。
+      //    「手动改挂」与「已脱离目录」两种需要提示的状态（与推导结果一致的自动挂载不出 chip）。
       for (const node of workspaces) {
         // `enabled:false` 或「`only` 非空且自己不在名单里」⇒ 这一步整体跳过：`autoParentId`
-        // 保持 null，于是既没有推导出的父，也没有「按目录自动挂载 / 已脱离目录」两种 chip
+        // 保持 null，于是既没有推导出的父，也不会出现「已脱离目录」chip
         // （没有推导就没有可脱离的对象）。
         const eligible = derive.enabled === true && (only.size === 0 || only.has(node.id))
         const derived = eligible ? directoryParent(node, workspaces) : undefined
